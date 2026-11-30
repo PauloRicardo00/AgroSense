@@ -1,6 +1,4 @@
-/* AgroSense — área de Configurações | V8.5
-   Composição: navegação lateral enxuta + folha de preferências.
-   Sem novos frameworks, sombras decorativas ou opções fictícias. */
+
 .settings-view {
   max-width: 1140px;
   margin: 0 auto;
@@ -474,7 +472,6 @@
 .settings-switch-enter-active, .settings-switch-leave-active { transition: opacity .17s ease, transform .17s ease; }
 .settings-switch-enter-from, .settings-switch-leave-to { opacity: 0; transform: translateY(4px); }
 
-/* Preferências efetivas também nos painéis existentes — sem alterar seus layouts. */
 .app-shell.ag-text-large { --fs-xs:13px; --fs-sm:15px; --fs-base:16px; --fs-md:17px; --fs-lg:21px; }
 .app-shell.ag-text-large .machine-table tbody td,
 .app-shell.ag-text-large .notice-item,

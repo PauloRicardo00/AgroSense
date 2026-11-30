@@ -1,8 +1,4 @@
-/* AgroSense — acabamento de interface V2
-   Paleta botânica compartilhada; preserva páginas, dados e estrutura.
-   Transitions.dev: badge, popover, painel, modal, toast e estados.
-   React Bits (adaptação CSS/Vue): fade content, animated list e count-up discreto.
-*/
+
 :root {
   --ag-radius: 12px;
   --ag-radius-lg: 16px;
@@ -14,7 +10,6 @@
   --ag-slow: 310ms;
 }
 
-/* Hierarquia visual e navegação reconhecível */
 body { background: #fff; }
 .main-panel { padding-top: 37px; }
 .brand {
@@ -51,7 +46,7 @@ h1 { font-size: clamp(23px, 2.1vw, 29px); font-weight: 700; letter-spacing: -.95
   transition: color var(--ag-fast) ease, background var(--ag-fast) ease, border-color var(--ag-fast) ease;
 }
 .icon-button svg { width: 19px; height: 19px; }
-/* Tooltip compacto com foco por teclado; o aria-label continua sendo a referência acessível. */
+
 .icon-button[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -107,7 +102,6 @@ h1 { font-size: clamp(23px, 2.1vw, 29px); font-weight: 700; letter-spacing: -.95
 .profile b { font-size: 14px; color: #667466; transition: transform var(--ag-normal) var(--ag-ease); }
 .profile[aria-expanded="true"] b { transform: rotate(180deg); }
 
-/* Componentes comuns: alinhamento, foco, relevo e estados */
 .panel, .dash-grid > .panel, .chart-panel {
   border-color: var(--green-line);
   border-radius: var(--ag-radius-lg);
@@ -174,7 +168,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .status-pill { padding: 5px 10px; }
 .no-issue { padding: 10px 0; }
 
-/* Dashboard: indicadores e painéis sem animação contínua */
 .fleet-strip {
   border-color: var(--green-line);
   border-radius: var(--ag-radius-lg);
@@ -208,7 +201,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .chart-line { transition: stroke-width var(--ag-fast) ease; }
 .chart-panel:hover .chart-line { stroke-width: 2.3; }
 
-/* Abas com indicador discreto, sem modificar ordem/conteúdo */
 .tabs button {
   position: relative;
   color: var(--muted);
@@ -231,7 +223,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .tabs button.selected::after { left: 0; right: 0; }
 .chart-tabs button::after { background: var(--green); }
 
-/* Máquinas: mesmo agrupamento e tabela, superfície mais limpa */
 .machine-list .toolbar { margin-top: 12px; }
 .machine-group {
   margin-top: 21px;
@@ -273,7 +264,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .live-note { border: 1px solid var(--green-border); border-radius: 20px; padding: 8px 11px; }
 .live-note i { animation: none; box-shadow: 0 0 0 3px var(--green-shadow); }
 
-/* Detalhes e visualizador permanecem no mesmo lugar */
 .machine-detail { margin-top: 7px; gap: 20px; }
 .viewer-card { border-radius: var(--ag-radius-lg); border-color: var(--green-border); box-shadow: var(--ag-shadow); }
 .viewer-tools button { min-height: 34px; padding: 7px 13px; backdrop-filter: blur(6px); }
@@ -287,7 +277,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .issue:hover { transform: translateX(2px); box-shadow: 0 2px 8px rgba(34,60,40,.055); }
 .spec { gap: 11px 20px; line-height: 1.5; }
 
-/* Cadastro e relatórios */
 .ag-select { position: relative; min-width: 0; width: 100%; }
 .ag-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid var(--green-border); border-radius: 10px; background: #fff; color: var(--ink); text-align: left; font: inherit; transition: border-color 160ms ease, background 160ms ease; }
 .ag-select-trigger:hover:not(:disabled) { border-color: var(--green-soft); background: var(--green-bg-hover); }
@@ -326,7 +315,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .report-table th, .report-table td { border-color: var(--green-border); padding: 8px 9px; line-height: 1.35; }
 .report-table .status { font-size: 10.5px; }
 
-/* Notificações verdadeiras deste simulador: lista, badge e estados de leitura */
 .notice-popover, .profile-popover {
   position: absolute;
   z-index: 30;
@@ -372,7 +360,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .profile-popover span { color: var(--green); font-weight: 600; font-size: 11px; }
 .profile-popover p { margin: 6px 0 0; line-height: 1.6; color: var(--muted); font-size: 11px; }
 
-/* Toast manager — entrada/saída suaves, com duração e limpeza de timers no JS */
 .toast-stack { position: fixed; z-index: 75; right: 22px; bottom: 22px; width: min(352px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .ag-toast {
   position: relative;
@@ -399,7 +386,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .toast-copy { flex: 1; line-height: 1.6; color: var(--green-dark); padding: 1px 0; }
 .toast-dismiss { width: 24px; height: 24px; margin-top: -1px; border-radius: 7px; font-size: 19px; }
 
-/* Modal de confirmação para ações destrutivas; os dados só mudam após confirmar */
 .ag-modal-backdrop { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(24,33,27,.42); }
 .ag-dialog { width: min(428px, 100%); padding: 28px; border: 1px solid var(--green-line); border-radius: 17px; background: #fff; box-shadow: 0 24px 65px rgba(20,38,25,.19); outline: none; }
 .ag-dialog-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 17px; border: 1px solid #f3cece; border-radius: 12px; background: #fbe5e5; color: var(--crit); font-size: 23px; font-weight: 700; }
@@ -407,7 +393,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .ag-dialog p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
 .ag-dialog-actions { margin-top: 25px; display: flex; justify-content: flex-end; gap: 10px; }
 
-/* Motion system: sem movimentos decorativos/incessantes */
 @keyframes ag-number-update { from { opacity: .52; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .ag-number-changed { animation: ag-number-update 280ms var(--ag-ease) both; }
 .dashboard-view, .machines-view, .cadastro-view, .report-view { animation: ag-page-in 250ms var(--ag-ease) both; }
@@ -431,7 +416,6 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .ag-modal-enter-from .ag-dialog, .ag-modal-leave-to .ag-dialog { transform: translateY(5px) scale(.992); opacity: 0; }
 .ag-modal-leave-active, .ag-modal-leave-active .ag-dialog { transition-duration: 150ms; }
 
-/* Ajustes responsivos sem deslocar as ações de suas páginas */
 @media (max-width: 1100px) {
   .panel, .dash-grid > .panel, .chart-panel { padding: 19px 20px; }
   .fleet-stat { padding: 21px 19px; }
@@ -492,12 +476,10 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
   .ag-modal-enter-active .ag-dialog, .ag-modal-leave-active .ag-dialog { transition: none !important; }
 }
 
-/* Usuário ativo e saída da sessão demonstrativa. */
 .profile-popover .ag-signout { display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--green-border); border-radius: 10px; background: var(--green-bg-hover); color: var(--green-dark); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .profile-popover .ag-signout:hover { background: var(--green-bg); border-color: var(--green-soft); }
 .profile-popover .ag-signout:focus-visible { outline: 2px solid var(--green-dark); outline-offset: 2px; }
 
-/* V2: contraste e pequenas interações alinhadas ao verde botânico. */
 .sidebar { background-color: var(--green); }
 .panel h2, .group-head h2, .report-head h2 { color: var(--ink); }
 .search-wrap input:focus, .field input:focus, .field select:focus { border-color: var(--green-secondary); box-shadow: 0 0 0 3px var(--green-ring); }
@@ -511,11 +493,9 @@ button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
   .notice-item, .chart-line, .fleet-stat, .sector-bar .seg { transition: none !important; }
 }
 
-/* V4: compact operational surfaces and deliberate, quiet feedback. */
 .ag-chart-wrap { position: relative; min-width: 0; }
 .ag-chart { width: 100%; height: 228px; }
 .ag-chart:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 8px; }
-.ag-chart-empty { position: absolute; inset: 40% 12px auto; text-align: center; color: var(--muted); background: white; padding: 12px; }
 .chart-panel { min-width: 0; }
 .chart-head { flex-wrap: wrap; gap: 12px; }
 .chart-head h2 { line-height: 1.5; }

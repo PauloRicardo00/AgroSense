@@ -121,7 +121,7 @@
       }
     },
     async post(path, data) {
-      if (!['/api/maquinas', '/api/setores', '/api/ordens-servico'].includes(path) && !/^\/api\/alertas\/[1-9][0-9]*\/reconhecimento$/.test(path)) throw error('RESPOSTA_INVALIDA');
+      if (!['/api/categorias', '/api/maquinas', '/api/setores', '/api/ordens-servico'].includes(path) && !/^\/api\/alertas\/[1-9][0-9]*\/reconhecimento$/.test(path)) throw error('RESPOSTA_INVALIDA');
       try { return await mutate(path, JSON.stringify(data), 'application/json'); }
       catch (err) {
         if (err.status === 401) {
@@ -133,7 +133,7 @@
       }
     },
     async patch(path, data) {
-      if (!/^\/api\/ordens-servico\/[1-9][0-9]*\/status$/.test(path)) throw error('RESPOSTA_INVALIDA');
+      if (!/^\/api\/maquinas\/[A-Za-z0-9_-]+\/categoria$/.test(path) && !/^\/api\/ordens-servico\/[1-9][0-9]*\/status$/.test(path)) throw error('RESPOSTA_INVALIDA');
       try { return await mutate(path, JSON.stringify(data), 'application/json','PATCH'); }
       catch (err) { if (err.status === 401) location.replace('login.html?sessao=1'); throw err; }
     },

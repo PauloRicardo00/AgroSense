@@ -1,4 +1,4 @@
-/* Dados recebidos do backend para os componentes existentes. */
+
 const AgroOperacao = (() => {
   const samplesPerMachine = 50;
   let sampleHistory = new Map();
@@ -50,21 +50,10 @@ const AgroOperacao = (() => {
     });
   }
 
-  function machineCategory(machine, stored) {
-    const supported = ['colheitadeira', 'trator'];
-    for (const value of [machine.categoria, stored]) {
-      if (value && value !== 'outras') return supported.includes(value) ? value : 'outras';
-    }
-    const name = (machine.nome || '').trim().toLowerCase();
-    const match = /^(colheitadeira|trator)\b/.exec(name);
-    if (match) return match[1];
-    return 'outras';
-  }
-
   async function snapshot(local) {
-    const [catalog, alerts, recent] = await Promise.all([
+    const [catalog, alerts, recent, categories] = await Promise.all([
       AgroMachinesApi.snapshot(), pages(page => AgroAlertsApi.list({ page, size: 100 })),
-      AgroSenseAuth.get('/api/leituras')
+      AgroSenseAuth.get('/api/leituras'), AgroSenseAuth.get('/api/categorias')
     ]);
     const readings = new Map(recent.map(r => [r.id, r]));
     const latest = new Map();
@@ -103,7 +92,7 @@ const AgroOperacao = (() => {
         const valid = values.filter(Number.isFinite);
         if (valid.length) summary[key] = { min:Math.min(...valid), max:Math.max(...valid), avg:valid.reduce((a,b) => a+b,0)/valid.length };
       }
-      return { ...meta, id:m.id, name:m.nome, setor:m.setorNome, category:machineCategory(m, meta.category),
+      return { ...meta, id:m.id, name:m.nome, setor:m.setorNome, category:m.categoria || 'outras',
         modelo:m.modelo || meta.modelo || 'Não informado', temp:history.temp.at(-1), rpm:history.rpm.at(-1),
         pressao:history.pressao.at(-1), history, times:rows.map(x => Date.parse(x.recebidaEm)), summary, reading:r,
         ranges:m.faixas || [], rangeState:m.situacaoFaixas, rangeLabel:rangeLabels[m.situacaoFaixas], rangeDetails:describeRanges(m.faixas),
@@ -117,12 +106,14 @@ const AgroOperacao = (() => {
       temp:Number.isFinite(r.processTemperature) ? r.processTemperature-273.15 : null, rpm:r.rotationalSpeed, pressao:r.torque,
       status:r.falha === true ? 'crit' : r.falha === false ? 'ok' : 'warn', label:AgroMachinesApi.analysis(r)
     }));
-    return { catalog, alerts, machines, history };
+    return { catalog, alerts, machines, history, categories };
   }
 
   async function orders() {
     const rows = await pages(page => AgroOrdersApi.list({ page, size:100 }));
-    return rows.map(o => {
+    return rows.map(orderRow);
+  }
+  function orderRow(o) {
       const abertura = o.dadosAbertura;
       const parecer = o.parecer || {};
       return { id:o.numero, apiId:o.id, machineId:o.maquinaId, machineName:o.maquinaNome, sector:o.setorNome,
@@ -137,7 +128,6 @@ const AgroOperacao = (() => {
         technician:['AGUARDANDO_AUTORIZACAO','RECUSADA'].includes(o.status) ? null : o.tecnicoNome, technicianId:o.tecnicoId, managerNote:o.parecerGestor,
         diagnosis:parecer.diagnostico, resolution:parecer.servico || o.relatoFinal, validation:parecer.verificacao,
         history:null, historyOpen:false };
-    });
   }
-  return { snapshot, orders, pages, rangeLabels };
+  return { snapshot, orders, orderRow, pages, rangeLabels };
 })();

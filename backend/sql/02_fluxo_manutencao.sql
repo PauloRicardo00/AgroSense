@@ -1,4 +1,3 @@
--- Execute uma vez como proprietário das tabelas no banco AgroSense existente.
 BEGIN;
 LOCK TABLE public.ordem_servico IN SHARE ROW EXCLUSIVE MODE;
 DO $$
@@ -18,7 +17,6 @@ ALTER TABLE public.ordem_servico DROP CONSTRAINT IF EXISTS ordem_servico_status_
 ALTER TABLE public.ordem_servico ADD CONSTRAINT ordem_servico_status_check CHECK (status IN
     ('AGUARDANDO_ATRIBUICAO','ABERTA','CANCELADA','AGUARDANDO_AUTORIZACAO','AUTORIZADA',
      'EM_ANDAMENTO','AGUARDANDO_ENCERRAMENTO','CONCLUIDA','RECUSADA'));
--- Sem alerta vinculado, a própria OS continua referenciando a máquina.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint

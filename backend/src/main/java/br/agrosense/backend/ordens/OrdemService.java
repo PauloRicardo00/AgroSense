@@ -68,7 +68,7 @@ public class OrdemService {
     private Ordem buscar(long id,long ator,String perfil) {
         id(id);
         String filtro=" WHERE o.id=?";var valores=new ArrayList<Object>();valores.add(id);
-        if("TECNICO".equals(perfil)) { filtro+=" AND ((o.tecnico_id=? AND o.status NOT IN ('ABERTA','AGUARDANDO_ATRIBUICAO')) OR o.status='AUTORIZADA')";valores.add(ator); }
+        if("TECNICO".equals(perfil)) { filtro+=" AND ((o.tecnico_id=? AND o.status NOT IN ('ABERTA','AGUARDANDO_ATRIBUICAO')) OR o.status='AUTORIZADA' OR o.criado_por=?)";valores.add(ator);valores.add(ator); }
         return jdbc.query(SELECT+filtro,OrdemService::mapear,valores.toArray()).stream().findFirst()
             .orElseThrow(()->new OrdemErro(404,"ORDEM_NAO_ENCONTRADA","Ordem de servico nao encontrada para este usuario"));
     }
@@ -78,7 +78,7 @@ public class OrdemService {
         if(status!=null&&!ESTADOS.contains(status)) throw invalido("Status de ordem invalido");
         if(maquinaId!=null&&(maquinaId.isBlank()||maquinaId.length()>30)) throw invalido("maquinaId invalido");
         String perfil=perfil(ator,false),filtro=" WHERE 1=1";var valores=new ArrayList<Object>();
-        if("TECNICO".equals(perfil)) { filtro+=" AND ((o.tecnico_id=? AND o.status NOT IN ('ABERTA','AGUARDANDO_ATRIBUICAO')) OR o.status='AUTORIZADA')";valores.add(ator); }
+        if("TECNICO".equals(perfil)) { filtro+=" AND ((o.tecnico_id=? AND o.status NOT IN ('ABERTA','AGUARDANDO_ATRIBUICAO')) OR o.status='AUTORIZADA' OR o.criado_por=?)";valores.add(ator);valores.add(ator); }
         if(status!=null) { filtro+=" AND (CASE WHEN o.status IN ('ABERTA','AGUARDANDO_ATRIBUICAO') THEN 'AGUARDANDO_AUTORIZACAO' ELSE o.status END)=?";valores.add(status); }
         if(maquinaId!=null) { filtro+=" AND o.maquina_id=?";valores.add(maquinaId); }
         long total=jdbc.queryForObject("SELECT count(*) FROM public.ordem_servico o"+filtro,Long.class,valores.toArray());
@@ -123,7 +123,8 @@ public class OrdemService {
 
     @Transactional
     public Ordem criar(long ator, Criar pedido) {
-        if (!"OPERADOR".equals(iniciar(ator,false))) throw proibido();
+        String perfil = iniciar(ator,false);
+        if (!Set.of("ADMIN","TECNICO","OPERADOR").contains(perfil)) throw proibido();
         if (pedido == null) throw invalido("Informe os dados da solicitação.");
         String maquina = texto(pedido.maquinaId(),"a máquina",30);
         String sistema = texto(pedido.sistema(),"o sistema",80);
@@ -162,7 +163,7 @@ public class OrdemService {
         if (ids.isEmpty()) throw invalido("Máquina não encontrada.");
         long ordem = ids.getFirst();
         registrar(ordem,ator,"CRIACAO",Map.of("atual","AGUARDANDO_AUTORIZACAO"));
-        return buscar(ordem,ator,"OPERADOR");
+        return buscar(ordem,ator,perfil);
     }
 
     private static String prioridade(String valor) {

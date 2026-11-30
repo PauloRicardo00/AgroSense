@@ -138,7 +138,6 @@
         </div>
       </Transition>
 
-      <!-- ========== Início ========== -->
       <div v-if="activeMenu === 'Início'" class="home-view">
         <section class="home-hero" aria-labelledby="home-title">
           <h1 id="home-title" class="home-title">Bem-vindo, {{ userProfileLabel }}!</h1>
@@ -170,7 +169,6 @@
         </section>
       </div>
 
-      <!-- ========== Dashboard ========== -->
       <div v-else-if="activeMenu === 'Dashboard'" class="dashboard-view">
         <section class="kpi-row" aria-label="Situação da frota">
           <div class="kpi kpi-fleet">
@@ -289,22 +287,18 @@
         </div>
       </div>
 
-      <!-- ========== Máquinas ========== -->
       <div v-else-if="activeMenu === 'Máquinas'" class="machines-view">
 
-        <!-- Detalhe da máquina -->
         <section v-if="currentMachine" class="machine-detail">
           <div class="viewer-card">
             <div class="stage" ref="stage"></div>
-            <div v-if="currentMachine.category !== 'outras'" class="viewer-tools">
+            <div v-if="hasMachineModel" class="viewer-tools">
               <button type="button" @click="toggleRotate">{{ autoRotate ? 'Parar giro' : 'Girar sozinha' }}</button>
               <button type="button" @click="resetView">Vista inicial</button>
-              <button type="button" @click="focusIssue({anchor:'motor'})">Motor</button>
-              <button type="button" @click="focusIssue({anchor:'transmissao'})">Transmissão</button>
-              <button type="button" @click="focusIssue({anchor:'hidraulica'})">Hidráulica</button>
+              <button v-for="[anchor,label] in viewerParts" :key="anchor" type="button" @click="focusIssue({anchor})">{{ label }}</button>
             </div>
             <p v-if="viewerUnavailable" class="viewer-hint" role="alert">Não foi possível abrir o modelo 3D. Você ainda pode consultar as leituras e o histórico.</p>
-            <p v-else class="viewer-hint">{{ currentMachine.category === 'outras' ? 'Modelo 3D indisponível para esta categoria.' : 'Arraste para girar, role para aproximar' }}</p>
+            <p v-else class="viewer-hint">{{ !hasMachineModel ? 'Modelo 3D indisponível para esta categoria.' : 'Arraste para girar, role para aproximar' }}</p>
           </div>
 
           <div class="detail-side">
@@ -336,7 +330,7 @@
                 </li>
               </ul>
               <p v-else class="no-issue">Nenhum episódio de alerta ativo.</p>
-              <div v-if="currentUser.perfil === 'operador'" class="os-footer">
+              <div v-if="currentUser.perfil !== 'gestor' || activeOrdersByMachine[currentMachine.id]" class="os-footer machine-order-actions">
                 <button v-if="!activeOrdersByMachine[currentMachine.id]" type="button" class="btn primary os-trigger" @click="prepareOrder(currentMachine.id)">
                   <span aria-hidden="true">＋</span> Gerar OS
                 </button>
@@ -348,7 +342,7 @@
               <h2>Ficha da máquina</h2>
               <dl class="spec">
                 <dt>Número</dt><dd>{{ currentMachine.id }}</dd>
-                <dt>Categoria</dt><dd>{{ currentMachine.category === 'trator' ? 'Trator' : currentMachine.category === 'colheitadeira' ? 'Colheitadeira' : 'Não informada' }}</dd>
+                <dt>Categoria</dt><dd>{{ categories.find(c => c.key === currentMachine.category)?.singular || 'Não informada' }}</dd>
                 <dt>Modelo</dt><dd>{{ currentMachine.modelo }}</dd>
                 <dt>Setor</dt><dd>{{ currentMachine.setor }}</dd>
                 <dt>Ano</dt><dd>{{ currentMachine.ano || 'Não informado' }}</dd>
@@ -360,7 +354,6 @@
           </div>
         </section>
 
-        <!-- Lista por categoria -->
         <div v-else class="machine-list">
           <section class="machine-filters" aria-label="Filtros de máquinas">
             <label>Buscar<input v-model="search" type="search" placeholder="Número, máquina ou setor"></label>
@@ -371,8 +364,8 @@
           </section>
           <section class="toolbar">
             <div class="tabs">
-              <button v-for="tab in machineTabs" :key="tab" :class="{ selected: machineTab === tab }" @click="machineTab = tab">
-                {{ tab }}
+              <button v-for="tab in machineTabs" :key="tab.key" :class="{ selected: machineTab === tab.key }" @click="machineTab = tab.key">
+                {{ tab.label }}
               </button>
             </div>
           </section>
@@ -434,7 +427,6 @@
         </section>
       </div>
 
-      <!-- ========== Cadastro ========== -->
       <div v-else-if="activeMenu === 'Cadastro'" class="cadastro-view">
         <section class="toolbar">
           <div class="tabs">
@@ -443,14 +435,13 @@
           </div>
         </section>
 
-        <!-- Nova máquina -->
         <div v-if="cadTab === 'Máquina'" class="cad-grid">
           <form class="panel form-panel" @submit.prevent="addMachine" novalidate>
             <h2>Nova máquina</h2>
             <div class="form-grid">
               <label class="field">
                 <span>Categoria</span>
-                <agro-select v-model="form.category" label="Categoria" :options="categories.map(c => ({value:c.key,label:c.key === 'trator' ? 'Trator' : 'Colheitadeira'}))"></agro-select>
+                <agro-select v-model="form.category" label="Categoria" :options="allCategories.map(c => ({value:c.key,label:c.singular}))"></agro-select>
               </label>
               <label class="field">
                 <span>Número da máquina</span>
@@ -500,12 +491,17 @@
           </form>
 
           <section class="panel">
+            <form v-if="['admin','gestor'].includes(currentUser.perfil)" @submit.prevent="adicionarCategoria" class="form-grid">
+              <label class="field"><span>Nova categoria</span><input v-model.trim="novaCategoria" required maxlength="80"></label>
+              <button class="btn ghost" type="submit">Adicionar categoria</button>
+            </form>
             <h2>Máquinas cadastradas ({{ remoteMachines.length }})</h2>
             <details v-for="group in registeredGroups" :key="group.key" class="cad-group" open>
               <summary>{{ group.machines.length }} {{ group.machines.length === 1 ? group.key : group.label.toLowerCase() }}</summary>
-              <ul class="cad-list">
+              <ul class="cad-list machine-cad-list">
               <li v-for="m in group.machines" :key="m.id">
                 <span class="cad-main"><b>{{ m.id }}</b> {{ m.name }}<small>{{ m.setor }}</small></span>
+                <agro-select v-if="['admin','gestor'].includes(currentUser.perfil)" label="Categoria" :model-value="group.key" :options="allCategories.map(c => ({value:c.key,label:c.singular}))" @update:model-value="classificarMaquina(m.id,$event)"></agro-select>
                 <span class="status" ><i></i>{{ m.label }}</span>
                 <button type="button" class="btn ghost" :aria-label="'Remover ' + m.id" @click="removeMachine(m.id)">Remover</button>
               </li>
@@ -515,7 +511,6 @@
           </section>
         </div>
 
-        <!-- Novo setor -->
         <div v-else class="cad-grid">
           <form class="panel form-panel" @submit.prevent="addSector" novalidate>
             <h2>Novo setor</h2>
@@ -558,8 +553,6 @@
         <p class="restore"><button type="button" class="link-btn" @click="restoreExamples">Atualizar cadastros</button></p>
       </div>
 
-      <!-- ========== Relatórios ========== -->
-      <!-- ========== Configurações ========== -->
       <div v-else-if="activeMenu === 'Configurações'" class="settings-view">
         <div class="settings-intro">
           <p class="settings-intro-note">Ajustes pessoais para facilitar o trabalho com máquinas, leituras e avisos.</p>
@@ -699,7 +692,8 @@
       </div>
 
       <div v-else-if="activeMenu === 'Ordens de serviço'" class="orders-view">
-        <form v-if="currentUser.perfil === 'operador'" class="panel order-form" @submit.prevent="createOrder">
+        <button v-if="orderView !== 'queue'" class="btn ghost" type="button" @click="backToOrderQueue">← Voltar à fila</button>
+        <form v-if="orderView === 'request' && currentUser.perfil !== 'gestor'" ref="orderForm" class="panel order-form" @submit.prevent="createOrder">
           <h2>Solicitar ordem de serviço</h2>
           <div class="os-fields">
             <label>Máquina<select v-model="orderMachine" required><option disabled value="">Selecione a máquina</option><option v-for="m in machines" :key="m.id" :value="m.id" :disabled="!!activeOrdersByMachine[m.id]">{{ m.id }} · {{ m.name }}{{ activeOrdersByMachine[m.id] ? ' · OS em aberto' : '' }}</option></select></label>
@@ -710,8 +704,12 @@
           <label>Sintomas observados<textarea v-model.trim="orderSymptoms" required maxlength="2000" rows="2" placeholder="Quando ocorre e o que muda no funcionamento?"></textarea></label>
           <div class="os-footer"><button :disabled="orderBusy" class="btn primary" type="submit">Enviar ao gestor</button></div>
         </form>
-        <section v-if="orders.length" class="panel order-form">
-          <h2>Fila de manutenção</h2>
+        <template v-if="orderView === 'queue'">
+        <section class="panel order-form">
+          <div class="os-heading">
+            <h2 ref="queueHeading" tabindex="-1">Fila de manutenção</h2>
+            <button v-if="currentUser.perfil !== 'gestor'" id="nova-solicitacao" type="button" class="btn primary" @click="prepareOrder()">Nova solicitação</button>
+          </div>
           <p v-if="currentUser.perfil === 'gestor'" class="panel-sub">Solicitações aguardando autorização aparecem primeiro. As ordens autorizadas seguem a prioridade definida, com a mais antiga primeiro em caso de empate.</p>
           <p v-else class="panel-sub">Ordens autorizadas por prioridade. Dentro de cada prioridade, a solicitação mais antiga aparece primeiro.</p>
           <div class="os-fields">
@@ -727,27 +725,84 @@
           <button type="button" class="btn ghost" :disabled="manualRefreshing" @click="refreshFromButton">Tentar atualizar ordens</button>
         </div>
         <p v-else-if="ordersLoaded && !visibleOrders.length" class="empty-state">{{ orders.length ? 'Nenhuma OS corresponde aos filtros.' : 'Nenhuma ordem de serviço registrada.' }}</p>
-        <article v-for="order in visibleOrders" :key="order.id" :id="order.id" tabindex="-1" class="panel order-card">
-          <div class="os-heading"><h2>{{ order.machineId }} · {{ order.machineName }}</h2><span class="os-heading"><strong v-if="order.priority" class="os-priority" :class="order.priority">Prioridade {{ priorities[order.priority] }}</strong><strong class="os-stage">{{ order.status }}</strong></span></div>
-          <small>{{ order.id }} · {{ order.sector }} · {{ fmtDateTime(order.createdAt) }} · Solicitante: {{ order.createdBy }}</small>
-          <p v-if="!order.priority">{{ order.historicalPriority ? 'Prioridade anterior: ' + order.historicalPriority + ' · sem decisão de prioridade registrada pelo gestor.' : 'Prioridade ainda não definida.' }}</p>
-          <p v-if="order.system">{{ order.system }} · {{ order.impact }}</p>
-          <p class="order-description"><b>Problema observado</b><br>{{ order.description }}</p>
-          <p v-if="order.symptoms"><b>Sintomas</b><br>{{ order.symptoms }}</p>
-          <p><b>Condição na abertura</b><br>{{ order.condition }}<span v-if="order.issues"> · {{ order.issues }}</span></p>
-          <details v-if="currentUser.perfil === 'gestor'"><summary>Consultar telemetria</summary>
-            <p><b>Leitura na abertura</b> · {{ order.openingReading ? fmtDateTime(order.openingReading.recebidaEm) : 'Sem leitura registrada' }}</p>
-            <p v-if="order.openingReading">{{ sensorRows(order.openingReading).map(r=>r.label + ' ' + r.value + ' ' + r.unit).join(' · ') }}</p>
-            <p v-for="line in order.openingRanges">{{ line }}</p>
-            <template v-if="machinesById[order.machineId]">
-              <p><b>Último recebimento</b> · {{ machinesById[order.machineId].reception }} · {{ machinesById[order.machineId].reading ? fmtDateTime(machinesById[order.machineId].reading.recebidaEm) : 'Sem leitura' }}</p>
-              <p>{{ sensorRows(machinesById[order.machineId].reading).map(r=>r.label + ' ' + r.value + ' ' + r.unit).join(' · ') }}</p>
-              <p>{{ machinesById[order.machineId].rangeLabel }}</p><p v-for="line in machinesById[order.machineId].rangeDetails">{{ line }}</p>
-            </template>
+        <p v-if="claimError" class="form-msg err" role="alert">{{ claimError }}</p>
+        <p v-if="!ordersLoaded && !ordersError" role="status">Carregando ordens…</p>
+        <section v-for="group in orderGroups.filter(g => g.rows.length || g.title === 'Minhas ordens' || g.title === 'Disponíveis')" :key="group.title" class="os-queue-group">
+          <h3 v-if="group.title">{{ group.title }}</h3>
+          <p v-if="ordersLoaded && !group.rows.length" class="no-issue">Nenhuma ordem nesta seção com os filtros atuais.</p>
+          <article v-for="order in group.rows" :key="order.apiId" class="panel os-queue-row">
+            <div class="os-identity">
+              <small>{{ order.id }} · {{ order.sector }}</small>
+              <strong>{{ order.machineId }} · {{ order.machineName }}</strong>
+              <small v-if="order.technician">Técnico responsável: {{ order.technician }}</small>
+            </div>
+            <div class="os-badges">
+              <strong v-if="order.priority" class="os-priority" :class="order.priority">Prioridade {{ priorities[order.priority] }}</strong>
+              <small v-else>Prioridade {{ order.historicalPriority || 'a definir' }}</small>
+              <strong class="os-stage">{{ order.status }}</strong>
+            </div>
+            <div class="os-queue-actions">
+              <button :id="'detalhe-os-' + order.apiId" type="button" class="btn ghost" @click="openOrderDetail(order.apiId)">Ver detalhes</button>
+              <button v-if="currentUser.perfil === 'tecnico' && order.status === 'Autorizada' && order.priority" :id="'assumir-os-' + order.apiId" type="button" class="btn primary" :disabled="orderBusy" @click="updateOrder(order,'start')">{{ claimingId === order.apiId ? 'Assumindo…' : 'Assumir OS' }}</button>
+            </div>
+          </article>
+        </section>
+        </template>
+        <template v-if="orderView === 'detail'">
+          <h2 ref="orderDetailHeading" tabindex="-1">{{ orderDetail?.id || 'Detalhe da ordem' }}</h2>
+          <div v-if="detailError" class="form-msg err"><p role="alert">{{ detailError }}</p><button class="btn ghost" @click="openOrderDetail(detailId)">Tentar novamente</button></div>
+          <p v-else-if="!orderDetail" role="status">Carregando detalhe…</p>
+          <article v-for="order in orderDetail ? [orderDetail] : []" :key="order.apiId" class="panel order-card os-item">
+          <header class="os-summary os-detail-header">
+            <div class="os-identity">
+              <strong>{{ order.machineId }} · {{ order.machineName }}</strong>
+              <small>{{ order.sector }}</small>
+              <small>Técnico responsável: {{ order.technician || 'Aguardando atribuição' }}</small>
+            </div>
+            <div class="os-badges">
+              <strong v-if="order.priority" class="os-priority" :class="order.priority">Prioridade {{ priorities[order.priority] }}</strong>
+              <strong class="os-stage">{{ order.status }}</strong>
+            </div>
+          </header>
+          <div class="os-body">
+          <section class="os-section">
+            <h3>Solicitação</h3>
+            <dl class="os-facts">
+              <div><dt>Solicitante</dt><dd>{{ order.createdBy }}</dd></div>
+              <div><dt>Abertura</dt><dd>{{ fmtDateTime(order.createdAt) }}</dd></div>
+              <div v-if="order.system"><dt>Sistema afetado</dt><dd>{{ order.system }}</dd></div>
+              <div v-if="order.impact"><dt>Impacto na operação</dt><dd>{{ order.impact }}</dd></div>
+              <div><dt>Condição na abertura</dt><dd>{{ order.condition }}<span v-if="order.issues"> · {{ order.issues }}</span></dd></div>
+              <div v-if="!order.priority"><dt>Prioridade</dt><dd>{{ order.historicalPriority ? order.historicalPriority + ' (histórica)' : 'Ainda não definida' }}</dd></div>
+            </dl>
+            <div class="os-facts os-copy">
+              <p><b>Problema observado</b><br>{{ order.description }}</p>
+              <p v-if="order.symptoms"><b>Sintomas</b><br>{{ order.symptoms }}</p>
+            </div>
+          </section>
+          <details class="os-section os-disclosure" v-if="currentUser.perfil === 'gestor'" class="os-section os-disclosure">
+            <summary>Telemetria da máquina</summary>
+            <div class="os-reading-grid">
+              <section>
+                <h4>Leitura na abertura</h4>
+                <small>{{ order.openingReading ? fmtDateTime(order.openingReading.recebidaEm) : 'Sem leitura registrada' }}</small>
+                <dl v-if="order.openingReading" class="os-sensor-list"><div v-for="r in sensorRows(order.openingReading)" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }} {{ r.unit }}</dd></div></dl>
+                <p v-for="line in order.openingRanges" :key="line">{{ line }}</p>
+              </section>
+              <section v-if="machinesById[order.machineId]">
+                <h4>Última leitura recebida</h4>
+                <small>{{ machinesById[order.machineId].reception }}<span v-if="machinesById[order.machineId].reading"> · {{ fmtDateTime(machinesById[order.machineId].reading.recebidaEm) }}</span></small>
+                <dl v-if="machinesById[order.machineId].reading" class="os-sensor-list"><div v-for="r in sensorRows(machinesById[order.machineId].reading)" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }} {{ r.unit }}</dd></div></dl>
+                <p v-if="machinesById[order.machineId].rangeLabel">{{ machinesById[order.machineId].rangeLabel }}</p>
+                <p v-for="line in machinesById[order.machineId].rangeDetails" :key="line">{{ line }}</p>
+              </section>
+            </div>
           </details>
-          <p v-if="order.warning"><b>Reavaliação solicitada pelo Técnico de Manutenção</b><br>{{ order.warning }}</p>
-          <p v-if="order.technician">Técnico de Manutenção responsável: {{ order.technician }}</p>
-          <div v-if="order.resolution" class="os-record">
+          <section v-if="order.warning || order.managerNote" class="os-section os-notes">
+            <p v-if="order.warning"><b>Reavaliação solicitada pelo técnico</b><br>{{ order.warning }}</p>
+            <p v-if="order.managerNote"><b>Parecer do gestor</b><br>{{ order.managerNote }}</p>
+          </section>
+          <div v-if="order.resolution" class="os-section os-record os-facts"><h3>Parecer técnico</h3>
             <p v-if="order.diagnosis"><b>Diagnóstico</b><br>{{ order.diagnosis }}</p>
             <p v-if="order.cause"><b>Causa identificada</b><br>{{ order.cause }}</p>
             <p v-if="order.repairs"><b>Reparos e ajustes</b><br>{{ order.repairs }}</p>
@@ -755,17 +810,17 @@
             <p><b>Serviço realizado</b><br>{{ order.resolution }}</p>
             <p v-if="order.validation"><b>Teste de verificação</b><br>{{ order.validation }}</p>
           </div>
-          <details @toggle="loadOrderHistory(order, $event)"><summary>Histórico da OS</summary>
+          <details class="os-section os-disclosure" @toggle="loadOrderHistory(order, $event)"><summary>Histórico da OS</summary>
             <p v-if="order.historyLoading" role="status">Carregando histórico…</p>
             <div v-if="order.historyError" class="form-msg err">
               <p role="alert">Não foi possível consultar o histórico. {{ order.historyError }}</p>
               <button type="button" class="btn ghost" @click="readOrderHistory(order)">Tentar carregar histórico</button>
             </div>
-            <ol v-if="order.history"><li v-for="(entry, i) in order.history" :key="i">{{ entry.event }} · {{ entry.by }}{{ entry.role ? ' · ' + entry.role : '' }} · {{ fmtDateTime(entry.at) }}<p v-if="entry.note">{{ entry.note }}</p></li></ol>
+            <ol v-if="order.history"><li v-for="(entry, i) in order.history" :key="i"><strong>{{ entry.event }}</strong><small>{{ entry.by }}{{ entry.role ? ' · ' + entry.role : '' }} · {{ fmtDateTime(entry.at) }}</small><p v-if="entry.note">{{ entry.note }}</p></li></ol>
           </details>
-          <p v-if="order.managerNote"><b>Parecer do gestor</b><br>{{ order.managerNote }}</p>
-          <button v-if="currentUser.perfil === 'tecnico' && order.status === 'Autorizada'" :disabled="orderBusy || !order.priority" class="btn primary" type="button" @click="updateOrder(order, 'start')">Assumir atendimento</button>
-          <form :key="order.version + '-parecer'" v-if="currentUser.perfil === 'tecnico' && order.status === 'Em andamento' && order.technicianId === currentUser.id" class="os-record" @submit.prevent="updateOrder(order, 'submit', $event.target)">
+          <button v-if="currentUser.perfil === 'tecnico' && order.status === 'Autorizada'" :disabled="orderBusy || !order.priority" class="btn primary" type="button" @click="updateOrder(order, 'start')">{{ claimingId === order.apiId ? 'Assumindo…' : 'Assumir OS' }}</button>
+          <form :key="order.version + '-parecer'" v-if="currentUser.perfil === 'tecnico' && order.status === 'Em andamento' && order.technicianId === currentUser.id" class="os-record os-action" @submit.prevent="updateOrder(order, 'submit', $event.target)">
+            <h3>Registrar parecer técnico</h3>
             <label>Diagnóstico<textarea name="diagnosis" :default-value.camel.prop="order.diagnosis || ''" required maxlength="2000" rows="2" placeholder="Descreva o resultado da investigação."></textarea></label>
             <label>Causa identificada<textarea name="cause" :default-value.camel.prop="order.cause || ''" required maxlength="2000" rows="2"></textarea></label>
             <label>Serviço realizado<textarea name="resolution" :default-value.camel.prop="order.resolution || ''" required maxlength="4000" rows="2" placeholder="Descreva a intervenção e as peças utilizadas, se houver."></textarea></label>
@@ -774,26 +829,44 @@
             <label>Teste de verificação<textarea name="validation" :default-value.camel.prop="order.validation || ''" required maxlength="2000" rows="2" placeholder="Como você verificou o resultado?"></textarea></label>
             <div class="os-footer"><button :disabled="orderBusy" type="submit" class="btn primary">Solicitar encerramento</button></div>
           </form>
-          <details v-if="currentUser.perfil === 'tecnico' && order.status === 'Em andamento' && order.technicianId === currentUser.id"><summary>Solicitar reavaliação de prioridade</summary>
-            <form :key="order.version + '-agravamento'" class="os-record" @submit.prevent="updateOrder(order,'escalate',$event.target)">
+          <details class="os-section os-disclosure" v-if="currentUser.perfil === 'tecnico' && order.status === 'Em andamento' && order.technicianId === currentUser.id"><summary>Solicitar reavaliação de prioridade</summary>
+            <form :key="order.version + '-agravamento'" class="os-record os-action" @submit.prevent="updateOrder(order,'escalate',$event.target)">
               <label>Agravamento observado<textarea name="note" required maxlength="2000" rows="2"></textarea></label>
               <button type="submit" class="btn ghost" :disabled="orderBusy">Comunicar ao gestor</button>
             </form>
           </details>
-          <details v-if="currentUser.perfil === 'gestor' && ['Autorizada','Em andamento','Aguardando encerramento'].includes(order.status)"><summary>{{ order.priority ? 'Revisar prioridade' : 'Definir prioridade' }}</summary>
-            <form :key="order.version + '-prioridade'" class="os-record" @submit.prevent="updateOrder(order,'priority',$event.target)">
-              <label>Prioridade da manutenção<select name="priority" required><option value="">Selecione</option><option v-for="(label,key) in priorities" :value="key" :disabled="order.priority===key">{{ label }}</option></select></label>
+          <details class="os-section os-disclosure" v-if="currentUser.perfil === 'gestor' && ['Autorizada','Em andamento','Aguardando encerramento'].includes(order.status)"><summary>{{ order.priority ? 'Revisar prioridade' : 'Definir prioridade' }}</summary>
+            <form :key="order.version + '-prioridade'" class="os-record os-action" @submit.prevent="updateOrder(order,'priority',$event.target)">
+              <fieldset class="os-priority-field">
+                <legend>Nova prioridade</legend>
+                <div class="os-priority-options">
+                  <label v-for="(label,key) in priorities" :key="key" :class="key">
+                    <input type="radio" name="priority" :value="key" :disabled="order.priority===key" required>
+                    <span>{{ label }}</span>
+                  </label>
+                </div>
+              </fieldset>
               <label>Justificativa<textarea name="note" required maxlength="2000" rows="2"></textarea></label>
               <button type="submit" class="btn primary" :disabled="orderBusy">Registrar prioridade</button>
             </form>
           </details>
-          <form :key="order.version + '-decisao'" v-if="currentUser.perfil === 'gestor' && ['Aguardando autorização', 'Aguardando encerramento'].includes(order.status)" class="os-record" @submit.prevent="updateOrder(order, $event.submitter?.value || 'approve', $event.target)">
-            <label v-if="order.status === 'Aguardando autorização'">Prioridade para autorizar<select name="priority"><option value="">Selecione</option><option v-for="(label,key) in priorities" :value="key">{{ label }}</option></select></label>
+          <form class="os-section os-record os-action" :key="order.version + '-decisao'" v-if="currentUser.perfil === 'gestor' && ['Aguardando autorização', 'Aguardando encerramento'].includes(order.status)" @submit.prevent="updateOrder(order, $event.submitter?.value || 'approve', $event.target)">
+            <fieldset class="os-priority-field" v-if="order.status === 'Aguardando autorização'">
+                <legend>Prioridade para autorizar</legend>
+                <div class="os-priority-options">
+                  <label v-for="(label,key) in priorities" :key="key" :class="key">
+                    <input type="radio" name="priority" :value="key">
+                    <span>{{ label }}</span>
+                  </label>
+                </div>
+              </fieldset>
             <label>Parecer do gestor<textarea name="note" maxlength="2000" rows="2" placeholder="Informe o motivo se recusar ou devolver para ajuste."></textarea></label>
             <div class="os-footer"><button :disabled="orderBusy" type="submit" value="approve" class="btn primary">{{ order.status === 'Aguardando autorização' ? 'Autorizar atendimento' : 'Aprovar encerramento' }}</button>
               <button :disabled="orderBusy" type="submit" value="return" class="btn ghost">{{ order.status === 'Aguardando autorização' ? 'Recusar solicitação' : 'Devolver para ajuste' }}</button></div>
           </form>
-        </article>
+          </div>
+          </article>
+        </template>
       </div>
       <div v-else-if="activeMenu === 'Relatórios'" class="report-view">
         <section class="report-controls">
@@ -803,13 +876,13 @@
           </label>
           <label class="field inline">
             <span>Categoria</span>
-            <agro-select v-model="reportCategoria" label="Categoria do relatório" :options="[{value:'Todas',label:'Todas'}, ...categories.map(c => ({value:c.key,label:c.label}))]"></agro-select>
+            <agro-select v-model="reportCategoria" label="Categoria do relatório" :options="[{value:'Todas',label:'Todas'}, ...allCategories.map(c => ({value:c.key,label:c.label}))]"></agro-select>
           </label>
           <label class="field inline"><span>Período para gerar</span><select v-model="reportPeriod"><option value="hour">Última hora</option><option value="day">Últimas 24 horas</option><option value="all">Todo o histórico salvo</option></select></label>
           <div class="report-buttons">
             <button type="button" class="btn primary" :disabled="generatingReport" @click="generateReport">Gerar relatório agora</button>
             <button type="button" class="btn ghost" @click="resetRecord">Usar última consulta</button>
-            <button type="button" class="btn primary" @click="printReport">Imprimir relatório</button>
+            <button type="button" class="btn ghost" @click="printReport">Imprimir relatório</button>
           </div>
         </section>
         <p class="report-note">{{ reportSnapshot.period ? 'Relatório calculado com as leituras do banco no período indicado abaixo.' : 'Prévia com as amostras carregadas. Gere o relatório para consultar o período completo no banco.' }}</p>
@@ -820,11 +893,15 @@
             <p>AgroSense, manutenção preditiva</p>
           </header>
 
-          <dl class="report-meta">
-            <dt>Gerado em</dt><dd>{{ fmtDateTime(reportSnapshot.time) }}</dd>
-            <dt>Registro desde</dt><dd>{{ fmtDateTime(reportSnapshot.start) }} ({{ duration(reportSnapshot.time - reportSnapshot.start) }}, até {{ reportReadings }} amostras por máquina)</dd>
-            <dt>Filtro</dt><dd>{{ reportFilter }}</dd>
-            <dt>Situação agora</dt><dd>{{ reportRows.length }} máquinas: {{ reportCounts.ok }} sem alerta ativo, {{ reportCounts.warn }} com alerta reconhecido, {{ reportCounts.crit }} com alerta aberto</dd>
+          <dl class="report-meta report-overview">
+            <div><dt>Gerado em</dt><dd>{{ fmtDateTime(reportSnapshot.time) }}</dd></div>
+            <div><dt>Registro desde</dt><dd>{{ fmtDateTime(reportSnapshot.start) }}<small>{{ duration(reportSnapshot.time - reportSnapshot.start) }} · Até {{ reportReadings }} amostras por máquina</small></dd></div>
+            <div><dt>Filtros aplicados</dt><dd>{{ reportFilter }}</dd></div>
+            <div><dt>Situação na consulta · {{ reportRows.length }} máquinas</dt><dd class="report-statuses">
+              <span class="status ok"><i></i>{{ reportCounts.ok }} sem alerta ativo</span>
+              <span class="status warn"><i></i>{{ reportCounts.warn }} com alerta reconhecido</span>
+              <span class="status crit"><i></i>{{ reportCounts.crit }} com alerta aberto</span>
+            </dd></div>
           </dl>
 
           <h3>Leituras por máquina</h3>
@@ -904,9 +981,25 @@
   <TransitionGroup name="ag-toast" tag="div" class="toast-stack" aria-label="Avisos do sistema">
     <div v-for="toast in toasts" :key="toast.id" class="ag-toast" :class="'toast-' + toast.kind"
          :role="toast.kind === 'error' ? 'alert' : 'status'">
-      <span class="toast-symbol" aria-hidden="true">{{ toast.kind === 'success' ? '✓' : toast.kind === 'error' ? '!' : toast.kind === 'warning' ? '!' : 'i' }}</span>
+      <span class="toast-symbol" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path v-if="toast.kind === 'success'" d="m5 12 4 4L19 6"/>
+          <template v-else-if="toast.kind === 'error'">
+            <circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5m0 3.5h.01"/>
+          </template>
+          <template v-else-if="toast.kind === 'warning'">
+            <path d="M10.5 4.6a1.7 1.7 0 0 1 3 0l7 12.7a1.7 1.7 0 0 1-1.5 2.5H5a1.7 1.7 0 0 1-1.5-2.5zM12 9v3.8m0 3.4h.01"/>
+          </template>
+          <template v-else>
+            <circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/>
+          </template>
+        </svg>
+      </span>
+      <span class="sr-only">{{ ({ success:'Confirmação', error:'Erro', warning:'Aviso' })[toast.kind] || 'Informação' }}. </span>
       <span class="toast-copy">{{ toast.text }}</span>
-      <button type="button" class="toast-dismiss" aria-label="Dispensar aviso" @click="closeToast(toast.id)">×</button>
+      <button type="button" class="toast-dismiss" aria-label="Dispensar aviso" @click="closeToast(toast.id)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+      </button>
     </div>
   </TransitionGroup>
 

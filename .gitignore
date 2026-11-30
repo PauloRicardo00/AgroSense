@@ -1,13 +1,9 @@
-**/target/
-**/node_modules/
 .env
 .env.*
 !.env.example
-*.backup
+target/
+backend/agrosense.jar
+node_modules/
 *.dump
-*_cred.json
 *.log
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
+flows_cred.json

@@ -1,9 +1,4 @@
-/* AgroSense · Cena isométrica do painel de login.
- * Gera em SVG uma fazenda demonstrativa em blocos (baixo polígono) e anima apenas máquinas e drone.
- * Contrato: window.AgroScene = { run }. login.js chama run() quando a coreografia de entrada começa.
- * Sem dependências. Dados puramente ilustrativos: nenhum número ou coordenada real.
- * Adicione ?debug à URL para validar trilhas e imprimir a contagem de nós SVG no console.
- */
+
 (() => {
   'use strict';
 
@@ -15,7 +10,6 @@
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Geometria ---------- */
   const TW = 64, TH = 32, CH = 22;
   const P = (x, y, z = 0) => ({ sx: (x - y) * TW / 2, sy: (x + y) * TH / 2 - z * CH });
   const n2 = (n) => Math.round(n * 100) / 100;
@@ -30,10 +24,9 @@
     const n = parseInt(hex.slice(1), 16);
     return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join('');
   };
-  /* A cor informada é a do topo; esquerda é média e direita a mais escura (luz vem de cima à esquerda) */
+
   const tone = (c, l = .88, r = .74) => ({ t: c, l: shade(c, l), r: shade(c, r) });
 
-  /* Caixa isométrica: topo, face esquerda (+y) e face direita (+x) */
   function box(x0, y0, z0, x1, y1, z1, c, o = {}) {
     let s = '';
     if (!o.noTop) s += poly([pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z1)], c.t);
@@ -41,7 +34,7 @@
     s += poly([pt(x1, y0, z1), pt(x1, y1, z1), pt(x1, y1, z0), pt(x1, y0, z0)], c.r);
     return s;
   }
-  /* Pirâmide (telhado de quatro águas ou copa de árvore) */
+
   function pyr(x0, y0, x1, y1, z, za, c, full) {
     const a = pt((x0 + x1) / 2, (y0 + y1) / 2, za);
     let s = '';
@@ -51,7 +44,7 @@
     }
     return s + poly([pt(x0, y1, z), pt(x1, y1, z), a], c.l) + poly([pt(x1, y0, z), pt(x1, y1, z), a], c.r);
   }
-  /* Prisma octogonal simplificado */
+
   function oct(cx, cy, r, z0, z1, c, noTop) {
     const n = 8, th = 2 * Math.PI / n, v = [];
     for (let k = 0; k < n; k++) v.push([cx + r * Math.cos((k + .5) * th), cy + r * Math.sin((k + .5) * th)]);
@@ -64,11 +57,10 @@
     if (!noTop) s += poly(v.map((q) => pt(q[0], q[1], z1)), c.t);
     return s;
   }
-  /* Quadro sobre o plano y = Y (face esquerda) ou x = X (face direita) */
+
   const winL = (xa, xb, Y, za, zb, f) => poly([pt(xa, Y, za), pt(xb, Y, za), pt(xb, Y, zb), pt(xa, Y, zb)], f);
   const winR = (ya, yb, X, za, zb, f) => poly([pt(X, ya, za), pt(X, yb, za), pt(X, yb, zb), pt(X, ya, zb)], f);
 
-  /* ---------- Mapa (fixo) ---------- */
   const MAP = [
     '...ggggggggg....',
     '..g1111r22222g..',
@@ -93,7 +85,6 @@
   const SENSORS = [[14, 6], [2, 4], [8, 10]];
   const blocked = new Set([...GALPAO, SILO, TORRE, CASA, ...TREES, ...SENSORS].map((c) => c[0] + ',' + c[1]));
 
-  /* PRNG com semente fixa: o mesmo resultado a cada carga */
   const mulberry32 = (a) => () => {
     a |= 0; a = a + 0x6D2B79F5 | 0;
     let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -101,7 +92,6 @@
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 
-  /* ---------- Paleta ---------- */
   const GRASS = ['#7FA56B', '#6E9A5A', '#8DB07A'];
   const GOLD = ['#D9C58A', '#CDB878', '#E2D09B'];
   const PLOW = ['#8A6A4F', '#7E6048', '#957459'];
@@ -118,7 +108,6 @@
   };
   const APP_OF = { g: 'g', s: 'g', r: 'r', w: 'w', 1: 'gA', 3: 'gA', 4: 'gB', 2: 'oB', 5: 'pA' };
 
-  /* Cada variante de tile vira um <symbol-like> <g id> em defs, desenhado na célula (0,0) */
   const syms = new Map();
   function tileSym(app, tn, lv) {
     const id = `t-${app}-${tn}-${lv}`;
@@ -142,7 +131,6 @@
     return id;
   }
 
-  /* ---------- Limites da cena ---------- */
   const bb = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
   const grow = (x, y, z) => {
     const p = P(x, y, z);
@@ -151,7 +139,6 @@
   };
   const growCell = (gx, gy, z) => { grow(gx, gy, z); grow(gx + 1, gy, z); grow(gx, gy + 1, z); grow(gx + 1, gy + 1, z); };
 
-  /* ---------- Tiles (camada de solo, ordenada por x + y do centro) ---------- */
   const rng = mulberry32(42);
   const ground = [];
   let uid = 0;
@@ -184,14 +171,12 @@
   }
   ground.sort((a, b) => a.key - b.key || a.id - b.id);
 
-  /* ---------- Entidades estáticas (rank 1) ---------- */
   const objects = [];
   const addObj = (gx, gy, z, inner, top) => {
     growCell(gx, gy, top);
     objects.push({ key: gx + gy + 1, rank: 1, z, id: uid++, html: `<g class="e" style="--d:${(gx + gy) * 12}">${inner}</g>` });
   };
 
-  /* Árvores: dois símbolos, instanciados com <use> */
   const TRUNK = tone('#6B4F3A'), G1 = tone('#4F7A45'), G2 = tone('#5F8A4E');
   syms.set('tree0', `<g id="tree0">${box(.43, .43, 0, .57, .57, .3, TRUNK, { noTop: true })}${pyr(.12, .12, .88, .88, .22, .85, G1)}${pyr(.22, .22, .78, .78, .62, 1.4, G2)}</g>`);
   syms.set('tree1', `<g id="tree1">${box(.43, .43, 0, .57, .57, .36, TRUNK, { noTop: true })}${box(.2, .2, .32, .8, .8, 1.0, G2)}</g>`);
@@ -200,7 +185,6 @@
     addObj(gx, gy, 1, `<use href="#tree${i % 2}" x="${n2(o.sx)}" y="${n2(o.sy - CH)}"/>`, 2.5);
   });
 
-  /* Galpão de máquinas: seis módulos 1x1 */
   const ROOF = '#244B3D', WALL = '#F1EFE8';
   const WALLS = { t: ROOF, l: WALL, r: '#D9D6CC' };
   GALPAO.forEach(([gx, gy]) => {
@@ -210,14 +194,13 @@
     addObj(gx, gy, 1, s, 3.3);
   });
 
-  /* Silo */
   {
     const [gx, gy] = SILO, cx = gx + .5, cy = gy + .5;
     const body = { t: WALL, l: '#ECEAE0', r: '#CFCDC2' };
     const s = oct(cx, cy, .36, 1, 3.9, body) + oct(cx, cy, .375, 2.3, 2.5, { t: '#416B56', l: '#416B56', r: '#2F5546' }, true) + oct(cx, cy, .3, 3.9, 4.2, { t: ROOF, l: '#3A6A55', r: '#1B3A2F' });
     addObj(gx, gy, 1, s, 4.3);
   }
-  /* Caixa d'água elevada */
+
   {
     const [gx, gy] = TORRE, cx = gx + .5, cy = gy + .5, d = .26, w = .035, LEG = tone('#6B746E');
     let s = '';
@@ -225,7 +208,7 @@
     s += oct(cx, cy, .34, 2.2, 2.95, { t: WALL, l: '#E6E3D8', r: '#C4C2B7' }) + oct(cx, cy, .28, 2.95, 3.12, { t: ROOF, l: '#3A6A55', r: '#1B3A2F' });
     addObj(gx, gy, 1, s, 3.2);
   }
-  /* Casa pequena */
+
   {
     const [gx, gy] = CASA;
     let s = box(gx + .14, gy + .14, 1, gx + .86, gy + .86, 1.9, { t: WALL, l: WALL, r: '#D9D6CC' }, { noTop: true });
@@ -233,7 +216,7 @@
     s += pyr(gx + .04, gy + .04, gx + .96, gy + .96, 1.9, 2.4, tone('#B5543A'), true);
     addObj(gx, gy, 1, s, 2.5);
   }
-  /* Postes de sensor: o anel pulsa uma única vez ao aparecer */
+
   SENSORS.forEach(([gx, gy]) => {
     const cx = gx + .5, cy = gy + .5, top = P(cx, cy, 2.15), foot = P(cx, cy, 1);
     const s = `<ellipse class="ring" cx="${n2(foot.sx)}" cy="${n2(foot.sy)}" rx="24" ry="12"/>` + box(cx - .03, cy - .03, 1, cx + .03, cy + .03, 2.1, tone('#244B3D')) +
@@ -243,7 +226,6 @@
   objects.sort((a, b) => a.key - b.key || a.rank - b.rank || a.z - b.z || a.id - b.id);
   const okeys = objects.map((o) => o.key);
 
-  /* ---------- Máquinas (rank 2) ---------- */
   const BODY = tone('#FAFAF7', .9, .76), CAB = tone('#244B3D'), DARK = tone('#2A332E', .9, .75), GOLDC = tone('#D9C58A');
   const SPR = {
     trator: [
@@ -285,13 +267,12 @@
     for (let i = 1; i < sp.pts.length; i++) cum.push(cum[i - 1] + Math.abs(sp.pts[i][0] - sp.pts[i - 1][0]) + Math.abs(sp.pts[i][1] - sp.pts[i - 1][1]));
     return { name: sp.name, v: sp.v, pts: sp.pts, cum, L: cum[cum.length - 1], s: 0, dir: 1, hold: 0, head: '', idx: -1, key: 0, px: 0, py: 0, near: false, node: null, use: null };
   });
-  /* Todas as trilhas são ortogonais; este laço só protege contra uma edição que quebre isso */
+
   machines.forEach((m) => m.pts.forEach((p, i) => { if (i && p[0] !== m.pts[i - 1][0] && p[1] !== m.pts[i - 1][1]) console.error('[AgroScene] trilha diagonal em', m.name); }));
 
   const R_HALO = 30;
   const machineHtml = (m, i) => `<g class="m" id="agM${i}"><ellipse class="halo" rx="${R_HALO}" ry="${R_HALO / 2}"/><ellipse class="sh" rx="15.8" ry="7.9"/><use href="#spr-${m.name}-px"/></g>`;
 
-  /* Drone: sempre na camada mais alta, fora da lista ordenada */
   const DRONE = { cx: 10.5, cy: 3, ax: 2.2, ay: 1.1, z: 5, T: 24000 };
   grow(DRONE.cx - DRONE.ax, DRONE.cy - DRONE.ay, 6); grow(DRONE.cx + DRONE.ax, DRONE.cy + DRONE.ay, 6);
   const droneHtml = `<g class="dr"><g id="agDrS"><ellipse class="sh" rx="13.5" ry="6.8"/></g><g id="agDr">` +
@@ -299,7 +280,6 @@
     [[-9.6, -4.8], [9.6, -4.8], [-9.6, 4.8], [9.6, 4.8]].map((q) => `<ellipse class="rotor" cx="${q[0]}" cy="${q[1]}" rx="5" ry="2.4"/>`).join('') +
     `<ellipse rx="5" ry="3.2" fill="#FAFAF7" stroke="#244B3D" stroke-width="1.2"/></g></g>`;
 
-  /* ---------- Montagem do SVG ---------- */
   const vb = { x: bb.x0 - 60, y: bb.y0 - 120, w: bb.x1 - bb.x0 + 120, h: bb.y1 - bb.y0 + 180 };
   const cxI = (bb.x0 + bb.x1) / 2, cyI = P(8, 6, -1).sy + 30, rxI = (bb.x1 - bb.x0) * .52;
   const svgHtml = `<svg class="ag-svg" viewBox="${n2(vb.x)} ${n2(vb.y)} ${n2(vb.w)} ${n2(vb.h)}" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">` +
@@ -316,7 +296,6 @@
   machines.forEach((m, i) => { m.node = svg.querySelector('#agM' + i); m.use = m.node.querySelector('use'); });
   const droneEl = svg.querySelector('#agDr'), droneSh = svg.querySelector('#agDrS');
 
-  /* ---------- Posicionamento dos indicadores ---------- */
   const pins = [...document.querySelectorAll('.ag-pin[data-gx]')];
   pins.forEach((p) => { p.dataset.h = parseFloat(p.style.getPropertyValue('--h')) || 60; });
   let S = 1, OX = 0, OY = 0;
@@ -334,7 +313,7 @@
       if (x - lw / 2 < 12) shift = 12 - (x - lw / 2);
       else if (x + lw / 2 > Wd - 12) shift = Wd - 12 - (x + lw / 2);
       const l = x - lw / 2 + shift;
-      /* Se o rótulo encostar em outro já posicionado, sobe a haste; se não couber, mantém a altura original */
+
       const hit = (hh) => placed.some((r) => l < r.r + 8 && l + lw > r.l - 8 && y - hh - lh < r.b + 8 && y - hh > r.t - 8);
       const h0 = h;
       for (let i = 0; i < 20 && hit(h) && y - (h + 12) - lh >= 12; i++) h += 12;
@@ -347,7 +326,6 @@
   }
   new ResizeObserver(layout).observe(visual);
 
-  /* ---------- Movimento ---------- */
   const ub = (k) => { let lo = 0, hi = okeys.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (okeys[mid] <= k) lo = mid + 1; else hi = mid; } return lo; };
 
   function locate(m) {
@@ -357,7 +335,7 @@
     const ux = Math.sign(b[0] - a[0]) * m.dir, uy = Math.sign(b[1] - a[1]) * m.dir;
     return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, head: ux > 0 ? 'px' : ux < 0 ? 'mx' : uy > 0 ? 'py' : 'my' };
   }
-  /* Só mexe no DOM quando a máquina cruza para outra posição na lista; nunca a cada frame */
+
   function reorder() {
     machines.slice().sort((a, b) => a.idx - b.idx || a.key - b.key).forEach((m) => world.insertBefore(m.node, statNodes[m.idx] || null));
   }
@@ -391,7 +369,7 @@
     droneSh.setAttribute('transform', `translate(${n2(g.sx)} ${n2(g.sy)})`);
   }
 
-  const START = 1400; /* a simulação só começa depois da entrada das máquinas */
+  const START = 1400;
   let sim = 0, last = 0, raf = 0, running = false, started = false, inView = true;
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -411,10 +389,8 @@
   document.addEventListener('visibilitychange', sync);
   if ('IntersectionObserver' in window) new IntersectionObserver((e) => { inView = e[e.length - 1].isIntersecting; sync(); }).observe(visual);
 
-  /* Pose inicial (também é a cena final com movimento reduzido) */
   poseAll(); flyDrone(0);
 
-  /* Halo das máquinas: um pouco mais visível quando o cursor se aproxima */
   if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let busy = false;
     visual.addEventListener('pointermove', (e) => {
@@ -431,7 +407,6 @@
     visual.addEventListener('pointerleave', () => machines.forEach((m) => { m.near = false; m.node.classList.remove('is-near'); }));
   }
 
-  /* ---------- Verificações (só com ?debug) ---------- */
   if (DEBUG) {
     machines.forEach((m) => {
       for (let s = 0; s <= m.L * 20; s++) {
@@ -452,6 +427,6 @@
     sync();
   }
   if (!window.AgroScene) window.AgroScene = { run };
-  /* Se login.js já iniciou a coreografia antes deste script carregar, começa agora */
+
   if (root.classList.contains('ag-ready')) run();
 })();

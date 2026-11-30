@@ -1,11 +1,11 @@
 * { box-sizing: border-box; }
 :root {
-  /* Paleta botânica: cor de marca separada dos estados operacionais. */
-  --green: #294D3E;           /* floresta: navegação, botões e série principal */
-  --green-dark: #1F3F32;      /* hover sobre verde */
-  --green-secondary: #436B55; /* elementos de apoio */
-  --green-soft: #789783;      /* detalhes decorativos, não para texto pequeno */
-  --green-bg: #EDF2ED;        /* sálvia pálido */
+
+  --green: #294D3E;
+  --green-dark: #1F3F32;
+  --green-secondary: #436B55;
+  --green-soft: #789783;
+  --green-bg: #EDF2ED;
   --green-bg-hover: #F4F7F4;
   --green-border: #DCE6DD;
   --green-line: #E7EDE7;
@@ -15,7 +15,7 @@
   --muted: #657369;
   --line: var(--green-line);
   --surface: #fff;
-  /* Semântica preservada: normal / atenção / crítico. */
+
   --ok: #2D7651;
   --warn: #D28A1F;
   --warn-text: #936014;
@@ -163,7 +163,6 @@ footer { margin-top: 35px; color: #b0b5bf; font-size: 9px; text-align: right; }
   .table-bottom { gap: 12px; align-items: flex-start; flex-direction: column; }
 }
 
-/* ---------- Máquinas ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .machine-list .toolbar { margin-top: 34px; }
 .live-note { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 7px; background: var(--green-bg); color: var(--green-dark); font-size: 11px; white-space: nowrap; }
@@ -194,7 +193,6 @@ footer { margin-top: 35px; color: #b0b5bf; font-size: 9px; text-align: right; }
 .go { width: 28px; color: #a1aa9f; font-size: 18px; text-align: right; }
 .machine-table tbody tr:hover .go { color: var(--green); }
 
-/* Detalhe */
 .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; color: #5b6a5e; font-size: 12px; }
 .back-link:hover { color: var(--green); }
 .detail-sub { display: flex; align-items: center; gap: 10px; }
@@ -210,6 +208,8 @@ footer { margin-top: 35px; color: #b0b5bf; font-size: 9px; text-align: right; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .stage canvas:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .stage-msg { margin: 0; padding: 40px 28px; color: #5b6a5e; font-size: 13px; text-align: center; }
+.spot-label.spot-open, .spot-label.spot-acknowledged { background: #fff; color: #922a2e; box-shadow: 0 2px 8px #29111140; }
+.spot-label.spot-acknowledged { color: #774500; }
 .spot-label { position: absolute; transform: translate(14px, -50%); padding: 2px 8px; border-radius: 5px; background: rgba(255,255,255,.94); color: #a52a2a; font-size: 11px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 5px rgba(0,0,0,.14); }
 .viewer-tools { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; }
 .viewer-tools button { padding: 7px 12px; border: 1px solid #cddac8; border-radius: 7px; background: rgba(255,255,255,.9); color: #34483a; font-size: 11px; }
@@ -257,7 +257,6 @@ footer { margin-top: 35px; color: #b0b5bf; font-size: 9px; text-align: right; }
   .live-note { display: none; }
 }
 
-/* ---------- Tela cheia, sem bordas ---------- */
 body { background: #fff; }
 .app-shell { width: 100%; min-height: 100vh; margin: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 .sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 0; border-radius: 0; }
@@ -272,7 +271,6 @@ body { background: #fff; }
   .main-panel { padding: 22px 16px; }
 }
 
-/* ---------- Painéis e botões em comum ---------- */
 .dashboard-view, .cadastro-view, .report-view { margin-top: 26px; }
 .btn { padding: 9px 16px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 600; }
 .btn.primary { background: var(--green); color: #fff; }
@@ -283,7 +281,6 @@ body { background: #fff; }
 .btn:focus-visible, .link-btn:focus-visible, .attn-row:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .link-btn { padding: 0; border: 0; background: none; color: var(--green); font-size: inherit; text-decoration: underline; }
 
-/* ---------- Dashboard ---------- */
 .fleet-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(34,60,40,.05); }
 .fleet-stat { padding: 18px 22px; display: flex; flex-direction: column; gap: 2px; }
 .fleet-stat + .fleet-stat { border-left: 1px solid var(--line); }
@@ -336,7 +333,6 @@ body { background: #fff; }
 .chart-legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .chart-panel .sim-note { margin-left: 56px; }
 
-/* ---------- Cadastro ---------- */
 .cadastro-view .toolbar { margin-top: 0; }
 .cad-grid { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .form-panel h2 { margin-bottom: 14px; }
@@ -362,7 +358,6 @@ body { background: #fff; }
 .cad-list .status { font-size: 11px; }
 .restore { margin: 22px 0 0; font-size: 11px; color: var(--muted); }
 
-/* ---------- Relatórios ---------- */
 .report-controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .report-buttons { display: flex; gap: 10px; margin-left: auto; }
 .report-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
@@ -382,7 +377,6 @@ body { background: #fff; }
 .report-foot { margin: 8px 0 0; color: var(--muted); font-size: 10.5px; }
 .report-view .empty-state { padding: 16px; }
 
-/* ---------- Responsivo das novas telas ---------- */
 @media (max-width: 1100px) {
   .dash-grid, .cad-grid { grid-template-columns: 1fr; }
 }
@@ -398,7 +392,6 @@ body { background: #fff; }
   .report-table { min-width: 820px; }
 }
 
-/* ---------- Impressão do relatório ---------- */
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -412,13 +405,6 @@ body { background: #fff; }
   .report-table tr, .report-sheet h3 { break-inside: avoid; }
   .report-sheet h3 { break-after: avoid; }
 }
-
-/* =========================================================
-   AGROSENSE — CAMADA VISUAL CONSOLIDADA
-   Neumorphism nas máquinas + microinterações no dashboard
-   ========================================================= */
-
-/* ---------- Base e layout em tela cheia ---------- */
 
 body { background: #fff; }
 .app-shell {
@@ -442,7 +428,6 @@ body { background: #fff; }
   padding: 32px 44px 24px;
 }
 
-/* ---------- Lista de máquinas: superfície neumórfica ---------- */
 .machine-group {
   margin-top: 26px;
   padding: 20px 20px 12px;
@@ -559,7 +544,6 @@ body { background: #fff; }
   outline-offset: 3px;
 }
 
-/* ---------- Dashboard: indicadores superiores ---------- */
 @keyframes ag-enter {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -617,7 +601,6 @@ body { background: #fff; }
 .fleet-stat.warn b { color: var(--warn-text); }
 .fleet-stat.crit b { color: var(--crit); }
 
-/* ---------- Dashboard: painéis, alertas e setores ---------- */
 .dash-grid > .panel,
 .chart-panel {
   position: relative;
@@ -692,7 +675,6 @@ body { background: #fff; }
 .sector-row:hover .sector-bar .seg { filter: brightness(1.07); }
 .sector-row small { color: var(--muted); }
 
-/* ---------- Gráfico ---------- */
 .chart-panel {
   margin-top: 20px;
   padding: 21px 22px;
@@ -724,7 +706,6 @@ body { background: #fff; }
 .chart-line { stroke-width: 2.2; transition: stroke-width .2s ease; }
 .chart-panel:hover .chart-line { stroke-width: 2.5; }
 
-/* ---------- Elementos auxiliares ---------- */
 .live-note i { animation: ag-live 2s ease-in-out infinite; }
 .btn,
 .viewer-tools button,
@@ -736,7 +717,6 @@ body { background: #fff; }
   outline-offset: 3px;
 }
 
-/* ---------- Responsividade ---------- */
 @media (max-width: 900px) {
   .main-panel { padding: 26px 24px 20px; }
   .fleet-stat { padding: 19px 20px; }
@@ -762,7 +742,6 @@ body { background: #fff; }
   .viewer-hint, .live-note { display: none; }
 }
 
-/* ---------- Acessibilidade: respeita redução de movimento ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

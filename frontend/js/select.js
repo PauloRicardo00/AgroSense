@@ -1,4 +1,4 @@
-/* Select-only combobox: focus stays on the trigger; options use active descendant. */
+
 let selectSequence = 0;
 const AgroSelect = {
   props: { modelValue: String, options: Array, label: String, disabled: Boolean },

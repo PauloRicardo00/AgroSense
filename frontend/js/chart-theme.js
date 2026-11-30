@@ -1,4 +1,4 @@
-/* Adaptador visual: altera somente cores, nunca séries ou valores. */
+
 const AgroChartTheme = {
   mounted() {
     this.$nextTick(() => {

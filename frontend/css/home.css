@@ -1,6 +1,5 @@
-/* AgroSense — Início. Estilos exclusivos da página inicial (remover o <link> volta ao estado anterior). */
 
-/* ---------- Cabeçalho discreto ---------- */
+
 .app-shell .home-topbar {
   align-items: center;
   min-height: 49px;
@@ -17,14 +16,13 @@
 }
 :where(.home-view) :is(h1, h2, p) { margin: 0; }
 
-/* ---------- Boas-vindas ---------- */
 .home-hero { padding-top: clamp(36px, 5vw, 64px); }
 .home-title {
   font-size: clamp(30px, 2.7vw, 38px);
   font-weight: 500;
   line-height: 1.16;
   letter-spacing: -.03em;
-  font-variant-numeric: normal; /* o hífen de “Bem-vindo” não deve ficar tabular */
+  font-variant-numeric: normal;
   color: var(--ink);
 }
 .home-lead {
@@ -55,7 +53,7 @@
 .home-btn-primary { background: var(--forest); border-color: var(--forest); color: #fff; }
 .home-btn-primary:hover { background: #27493A; border-color: #27493A; }
 .home-btn:focus-visible, .home-shortcut:focus-visible,
-/* ---------- Acessos rápidos ---------- */
+
 .home-shortcuts { --bs-gutter-x: 14px; --bs-gutter-y: 14px; margin-top: clamp(32px, 3.8vw, 48px); }
 .home-shortcut {
   display: flex;
@@ -79,7 +77,6 @@
 .home-shortcut-text b { font-size: 16px; font-weight: 500; line-height: 1.25; }
 .home-shortcut-text small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 
-/* ---------- Bloco institucional ---------- */
 .home-feature {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -116,7 +113,6 @@
 }
 .home-feature-brand img { display: block; width: min(100%, 320px); height: auto; }
 
-/* ---------- Responsivo ---------- */
 @media (max-width: 991.98px) {
   .home-feature { grid-template-columns: minmax(0, 1fr); }
   .home-feature-copy { padding: 14px 10px 6px; }

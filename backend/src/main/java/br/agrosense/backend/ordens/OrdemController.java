@@ -27,7 +27,7 @@ public class OrdemController {
         return service.historico(id,usuario.id(),pagina,tamanho);
     }
     @PostMapping("/api/ordens-servico")
-    @PreAuthorize("hasRole('OPERADOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','TECNICO','OPERADOR')")
     public ResponseEntity<Ordem> criar(@AuthenticationPrincipal UsuarioAcesso usuario,@RequestBody Criar dados) {
         Ordem ordem=service.criar(usuario.id(),dados);
         return ResponseEntity.created(URI.create("/api/ordens-servico/"+ordem.id())).body(ordem);

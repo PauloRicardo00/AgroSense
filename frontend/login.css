@@ -1,5 +1,5 @@
-/* AgroSense · Login. Tudo escopado em .ag-login para não conflitar com Bootstrap. */
-/* Fonte via Google Fonts; fallback nativo disponível. */
+
+
 :root {
   --ag-forest: #244B3D;
   --ag-forest-dark: #1B3A2F;
@@ -8,10 +8,10 @@
   --ag-mist: #F1F2EF;
   --ag-line: #D9DDD6;
   --ag-ink: #18231E;
-  --ag-muted: #666D68;      /* escurecido em relação a #747B75 para manter contraste em texto pequeno */
+  --ag-muted: #666D68;
   --ag-error: #9B2C2C;
   --ag-font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ag-ease: cubic-bezier(.22, 1, .36, 1); /* mesma curva do transitions.dev */
+  --ag-ease: cubic-bezier(.22, 1, .36, 1);
   --ag-t-fast: 180ms;
   --ag-t: 320ms;
   --ag-t-slow: 450ms;
@@ -28,10 +28,8 @@
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 
-/* Fundo: a mesma foto, desfocada e escurecida */
 .ag-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.95) saturate(1.05); transform: scale(1.03); z-index: 0; }
 
-/* Container */
 .ag-shell {
   position: relative; z-index: 1; width: 100%; max-width: 1240px;
   min-height: min(760px, calc(100dvh - 48px));
@@ -40,7 +38,6 @@
   box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .45);
 }
 
-/* Coluna do formulário */
 .ag-form-col { display: flex; align-items: center; justify-content: center; padding: clamp(20px, 3vw, 44px) clamp(16px, 2.6vw, 40px); }
 .ag-form { width: 100%; max-width: 380px; }
 .ag-head { text-align: center; margin-bottom: 32px; }
@@ -81,7 +78,6 @@
 .ag-alert { margin: 0 0 14px; padding: 10px 16px; border-radius: 16px; background: #F8E9E7; color: var(--ag-error); font-size: .8125rem; font-weight: 500; }
 .ag-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 
-/* Botão principal: idle · loading · success */
 .ag-btn {
   position: relative; width: 100%; height: 52px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--ag-forest); color: #fff; font: inherit; font-size: .9375rem; font-weight: 600;
@@ -109,14 +105,13 @@
 
 .ag-login a:focus-visible, .ag-login button:focus-visible { outline: 2px solid var(--ag-forest); outline-offset: 3px; }
 
-/* Coluna visual: cena isométrica em blocos sobre fundo claro */
 .ag-visual { position: relative; border-radius: 26px; overflow: hidden; background: linear-gradient(160deg, #ECEFE8, #F4F5F1); isolation: isolate; }
 .ag-grid {
   position: absolute; inset: -24px; z-index: 0; pointer-events: none;
   background-image: repeating-linear-gradient(30deg, transparent 0 31px, rgba(24, 35, 30, .06) 31px 32px), repeating-linear-gradient(-30deg, transparent 0 31px, rgba(24, 35, 30, .06) 31px 32px);
   transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -8px), 0); transition: transform var(--ag-t-slow) var(--ag-ease);
 }
-/* Cena e indicadores recebem exatamente o mesmo deslocamento, para ficarem rígidos entre si */
+
 .ag-scene, .ag-pins { position: absolute; inset: 0; transform: translate3d(calc(var(--px, 0) * 12px), calc(var(--py, 0) * 12px), 0); transition: transform var(--ag-t-slow) var(--ag-ease); }
 .ag-scene { z-index: 1; }
 .ag-pins { z-index: 2; }
@@ -144,7 +139,6 @@
 
 .ag-demo { position: absolute; left: 20px; bottom: 16px; z-index: 2; margin: 0; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .85); border: 1px solid rgba(24, 35, 30, .08); color: #4A524D; font-size: .6875rem; }
 
-/* Coreografia de entrada (só quando há JS) */
 .ag-js [data-r] { opacity: 0; transform: translateY(10px); transition: opacity var(--ag-t-slow) var(--ag-ease), transform var(--ag-t-slow) var(--ag-ease); transition-delay: calc(var(--d, 0) * var(--ag-step) + 150ms); }
 .ag-js .ag-shell[data-r] { transform: translateY(14px); transition-delay: 0ms; }
 .ag-js .ag-title .w { display: inline-block; opacity: 0; filter: blur(3px); transform: translateY(12px); transition: opacity var(--ag-t-slow) var(--ag-ease), filter var(--ag-t-slow) var(--ag-ease), transform var(--ag-t-slow) var(--ag-ease); transition-delay: calc(var(--i) * 45ms + 220ms); }
@@ -160,7 +154,6 @@
 .ag-ready .ag-svg .ring { animation: ag-ping 1100ms var(--ag-ease) 1900ms 1 forwards; }
 .ag-ready [data-r], .ag-ready .ag-title .w, .ag-ready .ag-pin { opacity: 1; transform: none; filter: none; }
 
-/* Tablet e mobile: o formulário vira o protagonista; a foto permanece como fundo */
 @media (max-width: 860px) {
   .ag-login { padding: 20px 16px; }
   .ag-shell { grid-template-columns: 1fr; max-width: 520px; min-height: 0; border-radius: 28px; padding: 8px; }
@@ -175,18 +168,15 @@
 }
 @media (min-width: 861px) and (max-width: 1100px) { .ag-pin__label span { display: none; } }
 
-/* Movimento reduzido: sem deslocamentos, blur nem parallax */
 @media (prefers-reduced-motion: reduce) {
   .ag-login *, .ag-login *::before, .ag-login *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
   .ag-js [data-r], .ag-js .ag-title .w, .ag-js .ag-pin, .ag-js .ag-svg .t, .ag-js .ag-svg .e { transform: none !important; filter: none !important; }
   .ag-scene, .ag-pins, .ag-grid { transform: none !important; }
 }
 
-/* ===== Cartão branco sobre fundo fosco: o vidro translúcido agora é a página de fundo ===== */
 html, body.ag-login { height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #fff; }
 .ag-login { position: fixed; inset: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: clamp(12px, 3vh, 28px) clamp(12px, 2.4vw, 28px); }
 
-/* Fundo: foto desfocada + película verde-sálvia com brilho e grão (efeito vidro fosco) */
 .ag-bg { filter: blur(16px) saturate(1.05); opacity: .85; transform: scale(1.12); }
 .ag-login::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -203,7 +193,6 @@ html, body.ag-login { height: 100%; height: 100dvh; overflow: hidden; overscroll
 .ag-ready .ag-shell[data-r] { transform: none; }
 .ag-form-col { min-height: 0; padding-block: 12px; }
 
-/* Telas baixas: compacta o formulário em vez de rolar */
 @media (max-height: 720px) {
   .ag-head { margin-bottom: 18px; } .ag-logo { margin-bottom: 14px; height: 28px; }
   .ag-title { font-size: 1.5rem; } .ag-field input, .ag-btn { height: 46px; } .ag-err { min-height: 16px; line-height: 16px; margin-top: 2px; }
@@ -215,12 +204,10 @@ html, body.ag-login { height: 100%; height: 100dvh; overflow: hidden; overscroll
 .ag-lead[hidden] { display: none; }
 .ag-password-help { color: var(--ag-muted); font-size: .8125rem; }
 
-/* Perfis de demonstração do projeto estático. */
 .ag-demo-access { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid #d9ddd6; border-radius: 16px; background: rgba(241,242,239,.65); }
 .ag-demo-access p { margin: 0; color: #525f56; font-size: 11px; line-height: 1.5; }
 .ag-demo-access p strong { color: #244b3d; }
 
-/* O cartão acompanha o conteúdo, inclusive erros e zoom. Telas baixas podem rolar. */
 html:has(body.ag-login){height:auto;min-height:100%;overflow-y:auto;overscroll-behavior:auto}
 body.ag-login{position:relative;inset:auto;height:auto;min-height:100dvh;overflow:visible;overscroll-behavior:auto}
 .ag-login .ag-shell{height:auto;max-height:none;min-height:min(760px,calc(100dvh - 56px));align-items:stretch;flex-shrink:0}
@@ -231,7 +218,6 @@ body.ag-login{position:relative;inset:auto;height:auto;min-height:100dvh;overflo
 .ag-demo-credential code { font-family: ui-monospace, monospace; color: #244b3d; }
 .ag-demo-access p.ag-demo-security { margin-top: 4px; font-size: 10px; }
 
-/* Página travada; o formulário se ajusta à altura disponível sem sair do cartão. */
 html:has(body.ag-login){height:100%;overflow:hidden;overscroll-behavior:none}
 body.ag-login{position:fixed;inset:0;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;padding:12px}
 .ag-login .ag-shell{height:calc(100dvh - 24px);min-height:0;max-height:760px;overflow:hidden;margin:auto}

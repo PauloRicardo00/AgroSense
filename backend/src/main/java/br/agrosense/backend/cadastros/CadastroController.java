@@ -34,7 +34,7 @@ public class CadastroController {
     @PostMapping("/maquinas")
     @PreAuthorize("hasAnyRole('ADMIN','GESTOR')")
     public ResponseEntity<CadastroService.Maquina> criarMaquina(@RequestBody NovaMaquina dados) {
-        var m=service.criarMaquina(dados.id(),dados.nome(),dados.descricao(),dados.setorId(),dados.modelo());
+        var m=service.criarMaquina(dados.id(),dados.nome(),dados.descricao(),dados.setorId(),dados.modelo(),dados.categoria());
         return ResponseEntity.created(URI.create("/api/maquinas/"+m.id())).body(m);
     }
     @PutMapping("/maquinas/{id}")
@@ -44,7 +44,19 @@ public class CadastroController {
     @PreAuthorize("hasAnyRole('ADMIN','GESTOR')")
     public CadastroService.Maquina situacaoMaquina(@PathVariable String id,@RequestBody Situacao dados) { return service.situacaoMaquina(id,dados.ativo()); }
     public record SetorEntrada(String nome,String descricao,java.math.BigDecimal hectares) { }
-    public record NovaMaquina(String id,String nome,String descricao,Long setorId,String modelo) { }
+    public record NovaMaquina(String id,String nome,String descricao,Long setorId,String modelo,String categoria) { }
     public record EditarMaquina(String nome,String descricao,Long setorId,String modelo) { }
+    @GetMapping("/categorias")
+    public java.util.List<CadastroService.Categoria> categorias() { return service.categorias(); }
+    @PostMapping("/categorias")
+    @PreAuthorize("hasAnyRole('ADMIN','GESTOR')")
+    public CadastroService.Categoria categoria(@RequestBody Nome entrada) { return service.criarCategoria(entrada.nome()); }
+    @PatchMapping("/maquinas/{id}/categoria")
+    @PreAuthorize("hasAnyRole('ADMIN','GESTOR')")
+    public CadastroService.Maquina classificar(@PathVariable String id,@RequestBody Classificacao entrada) {
+        return service.classificar(id,entrada.categoria());
+    }
+    public record Nome(String nome) {}
+    public record Classificacao(String categoria) {}
     public record Situacao(Boolean ativo) { }
 }

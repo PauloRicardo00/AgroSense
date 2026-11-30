@@ -28,7 +28,6 @@ html[data-theme="dark"] .settings-button-primary{background:#315b49;color:#fff}
 html[data-theme="dark"] .toast-copy{color:var(--ink)}
 html[data-theme="dark"] .ag-select-option.active{background:var(--green-bg-hover)}
 
-/* Superfícies e controles que antes mantinham cores fixas do tema claro. */
 html[data-theme="dark"] .app-shell :is(.kpi,.kpi-fleet,.more,.tele-chips button,.ag-select-trigger,.btn.ghost,.settings-hint,.settings-account-avatar,.settings-account-role,.settings-signout,.notice-item,.ag-dialog,.home-feature-brand){background:var(--surface);color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] .app-shell :is(.home-hero,.settings-intro,.settings-checkrow){background:transparent}
 html[data-theme="dark"] .app-shell :is(.settings-hint,.settings-account-avatar,.settings-account-role,.home-feature-brand){background:var(--neutral)}
@@ -45,7 +44,6 @@ html[data-theme="dark"] .app-shell button:disabled{color:var(--muted);opacity:.5
 html[data-theme="dark"] .app-shell :is(input,textarea){background-color:var(--surface);color:var(--ink)}
 html[data-theme="dark"] .app-shell input::placeholder{color:var(--muted);opacity:1}
 
-/* Blocos de sensores delimitados sem modificar valores ou agregações. */
 .report-view .readings-table{--sensor-bg:#f0f5f2;--sensor-line:#9aafa1;min-width:1440px;border:1px solid var(--line)}
 .report-view .readings-table th,.report-view .readings-table td{padding:14px 16px;white-space:nowrap}
 .report-view .readings-table thead tr:first-child th[colspan]{border-left:2px solid var(--sensor-line);border-right:2px solid var(--sensor-line);padding-block:18px;font-weight:700}
@@ -62,7 +60,7 @@ html[data-theme="dark"] .readings-table{--sensor-bg:#243a2e;--sensor-line:#6e927
 .report-view .report-table.compact{min-width:0;width:100%;table-layout:auto}
 .report-view .report-table.compact td:last-child{white-space:normal;overflow-wrap:anywhere}
 @media print{.report-readings-scroll{overflow:visible;max-width:none}}
-/* Marca original e acabamento escuro sem apagar as cores das imagens. */
+
 html[data-theme="dark"] .app-shell :is(.brand img,.home-logo,.home-feature-brand img){filter:none;opacity:1}
 html[data-theme="dark"] .app-shell .brand{background:#e5eee7;border-radius:0 0 8px 8px;margin:0 10px 10px}
 html[data-theme="dark"] .app-shell .home-feature-brand{background:#dce8df}
@@ -82,7 +80,7 @@ html[data-theme="dark"] .app-shell .settings-button:not(:disabled):hover{backgro
 .history-table small{display:block;color:var(--muted);margin-top:5px}
 .history-pagination{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;font-size:13px}
 .history-status-warn{color:var(--warn-text)!important}.history-status-crit{color:var(--crit-text)!important}
-/* Uma superfície para controles nos dois temas, inclusive os do visualizador. */
+
 html[data-theme="dark"] .app-shell .brand{background:transparent;margin:0;border-radius:0}
 html[data-theme="dark"] .app-shell :is(.viewer-tools button,.settings-button,.sector-detail button,.cad-tabs button,.tab-button){background:var(--surface);color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] .app-shell :is(.viewer-tools button,.settings-button,.sector-detail button):hover{background:var(--green-bg-hover);color:var(--ink);border-color:var(--forest)}
@@ -101,3 +99,29 @@ html[data-theme="dark"] .app-shell :is(.reading-name,.viewer-hint){color:var(--m
 .app-shell :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--forest);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.history-content{animation:none}.app-shell :is(.btn,.viewer-tools button,.settings-button,.nav-item,.home-shortcut,.nav-icon){transition:none!important;transform:none!important}}
 @media print{.report-view .readings-table{min-width:0;--sensor-line:#89998e}.report-view .readings-table th,.report-view .readings-table td{padding:6pt 4pt;white-space:normal}.report-view .readings-table thead tr:nth-child(2) th{min-width:0;padding:6pt 4pt}.report-view .readings-table thead tr:first-child th[colspan]{padding:8pt 4pt}}
+
+.machine-cad-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: start;
+}
+.machine-cad-list .cad-main, .machine-cad-list .status { min-width: 0; overflow-wrap: anywhere; }
+.machine-cad-list .cad-main b { display: block; }
+.machine-cad-list .status { grid-column: 1; white-space: normal; }
+.machine-cad-list .ag-select { width: 100%; min-width: 0; }
+.machine-cad-list .ag-select-trigger { min-width: 0; width: 100%; }
+.machine-cad-list .ag-select-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.machine-cad-list .btn { grid-column: 2; justify-self: end; }
+.cadastro-view .cad-grid > .panel { min-width: 0; }
+.os-footer.machine-order-actions { justify-content: flex-start; }
+.os-footer.machine-order-actions .btn { width: auto; margin-inline: 0; }
+.viewer-card .spot-label { transform: none; max-width: calc(100% - 8px); white-space: normal; overflow-wrap: anywhere; }
+
+.os-queue-group { display: grid; gap: 10px; margin-block: 16px; }
+.os-queue-group h3 { margin: 0; }
+.os-queue-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.os-queue-row .os-identity { min-width: 0; }
+.os-queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.os-detail-header { cursor: default; flex-wrap: wrap; }
+.os-detail-header::after { display: none; }

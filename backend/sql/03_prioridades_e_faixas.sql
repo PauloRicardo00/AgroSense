@@ -1,4 +1,3 @@
--- Executar depois de 02_fluxo_manutencao.sql no banco existente.
 BEGIN;
 ALTER TABLE public.ordem_servico
     ADD COLUMN IF NOT EXISTS prioridade_por BIGINT REFERENCES public.usuario(id),
@@ -16,8 +15,6 @@ CREATE TABLE IF NOT EXISTS public.faixa_sensor_maquina (
     CHECK (critico_min IS NULL OR (minimo IS NOT NULL AND critico_min < minimo)),
     CHECK (critico_max IS NULL OR (maximo IS NOT NULL AND critico_max > maximo))
 );
--- Somente os seis cadastros identificados no simulador. As faixas originais de
--- temperatura do motor e pressão do óleo não correspondem aos sensores recebidos.
 INSERT INTO public.faixa_sensor_maquina(maquina_id,sensor,minimo,maximo,critico_min,critico_max,origem)
 SELECT m.id,'rpm',c.minimo,c.maximo,c.critico_min,c.critico_max,'Faixa de demonstração da categoria'
 FROM (VALUES ('COLHEITA-',1700,2300,1400,2500),('TRATOR-',1500,2200,1300,2400)) c(prefixo,minimo,maximo,critico_min,critico_max)

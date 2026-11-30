@@ -26,7 +26,7 @@ public class CadastroService {
     public record Setor(long id, String nome, String descricao, boolean ativo, Instant criadoEm, java.math.BigDecimal hectares) { }
     public record Maquina(String id, String nome, String descricao, long setorId, String setorNome,
                           boolean ativa, boolean setorAtivo, Instant criadaEm, String statusAtualizacao,
-                          Instant ultimaLeituraRecebidaEm, Long segundosSemAtualizacao, Instant verificadoEm, String situacaoFaixas, List<Map<String,Object>> faixas, String modelo) { }
+                          Instant ultimaLeituraRecebidaEm, Long segundosSemAtualizacao, Instant verificadoEm, String situacaoFaixas, List<Map<String,Object>> faixas, String modelo, String categoria) { }
     public record Pagina<T>(List<T> itens, int pagina, int tamanho, long total) { }
     public static class Erro extends RuntimeException {
         private final int status;
@@ -54,7 +54,7 @@ public class CadastroService {
         String status=!ativa||!setorAtivo?"INATIVA":ultima==null?"SEM_LEITURAS"
             :intervalo.compareTo(LIMITE_ATUALIZACAO)>=0?"SEM_ATUALIZACAO":"ATUALIZADA";
         return new Maquina(r.getString("id"),r.getString("nome"),r.getString("descricao"),r.getLong("setor_id"),
-            r.getString("setor_nome"),ativa,setorAtivo,r.getTimestamp("criada_em").toInstant(),status,ultima,segundos,agora,r.getString("situacao"),faixas(r),r.getString("modelo"));
+            r.getString("setor_nome"),ativa,setorAtivo,r.getTimestamp("criada_em").toInstant(),status,ultima,segundos,agora,r.getString("situacao"),faixas(r),r.getString("modelo"),r.getString("categoria"));
     }
     public Pagina<Setor> setores(int pagina, int tamanho) {
         pagina(pagina,tamanho);
@@ -100,10 +100,11 @@ public class CadastroService {
         return setor(id);
     }
     @Transactional
-    public Maquina criarMaquina(String id, String nome, String descricao, Long setorId, String modelo) {
+    public Maquina criarMaquina(String id, String nome, String descricao, Long setorId, String modelo, String categoria) {
         if (modelo != null && modelo.length()>160) throw invalido("Modelo excede 160 caracteres");
         idMaquina(id); nome=nome(nome,120); descricao=descricao(descricao); setorAtivo(setorId);
-        jdbc.update("INSERT INTO public.maquina(id,nome,descricao,setor_id,modelo) VALUES (?,?,?,?,?)",id,nome,descricao,setorId,modelo);
+        validarCategoria(categoria);
+        jdbc.update("INSERT INTO public.maquina(id,nome,descricao,setor_id,modelo,categoria) VALUES (?,?,?,?,?,?)",id,nome,descricao,setorId,modelo,categoria);
         return maquina(id);
     }
     @Transactional
@@ -127,6 +128,30 @@ public class CadastroService {
     }
     private static Erro invalido(String mensagem) { return new Erro(400,"DADOS_INVALIDOS",mensagem); }
     private static void idSetor(long id) { if(id<=0) throw invalido("setorId deve ser positivo"); }
+    public record Categoria(String key, String singular, String label) {}
+    public List<Categoria> categorias() {
+        return jdbc.query("SELECT chave,nome,plural FROM public.categoria_maquina ORDER BY nome",
+            (r,i) -> new Categoria(r.getString(1),r.getString(2),r.getString(3)));
+    }
+    public Categoria criarCategoria(String valor) {
+        String nome = nome(valor,80);
+        String chave = "tipo-" + java.util.UUID.randomUUID();
+        if (jdbc.update("INSERT INTO public.categoria_maquina VALUES (?,?,?) ON CONFLICT DO NOTHING",chave,nome,nome)==0)
+            throw new Erro(409,"CATEGORIA_EXISTENTE","Categoria já cadastrada");
+        return new Categoria(chave,nome,nome);
+    }
+    private void validarCategoria(String chave) {
+        if (chave != null && !Boolean.TRUE.equals(jdbc.queryForObject(
+            "SELECT EXISTS(SELECT FROM public.categoria_maquina WHERE chave=?)", Boolean.class,chave)))
+            throw invalido("Categoria desconhecida");
+    }
+    @Transactional
+    public Maquina classificar(String id,String categoria) {
+        idMaquina(id);
+        validarCategoria(categoria);
+        jdbc.update("UPDATE public.maquina SET categoria=? WHERE id=?",categoria,id);
+        return maquina(id);
+    }
     private static void idMaquina(String id) {
         if(id==null||!id.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,29}")) throw invalido("Codigo deve ter de 1 a 30 letras ASCII, numeros, hifen ou sublinhado, comecando por letra ou numero");
     }

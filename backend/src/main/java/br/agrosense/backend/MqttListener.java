@@ -63,7 +63,6 @@ public class MqttListener {
                 inscrito = false;
                 client.connect(opcoes);
             }
-            // Uma sessão limpa precisa de nova assinatura após cada conexão.
             if (!inscrito) {
                 client.subscribe(topic, 0, this::processar);
                 inscrito = true;

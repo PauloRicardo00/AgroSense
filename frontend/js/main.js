@@ -11,14 +11,12 @@ const visibleMenus = {
   gestor: ['Dashboard', 'Máquinas', 'Cadastro', 'Ordens de serviço', 'Relatórios']
 };
 
-// O visualizador 3D fica fora do estado do Vue para não virar objeto reativo.
 let viewer = null;
 let timer = null;
 let toastSequence = 0;
 const toastTimers = new Map();
 let returnFocusAfterDialog = null;
 
-// Microinteração curta: apenas quando um indicador de fato muda de valor.
 const numberPop = {
   updated(el, binding) {
     if (binding.value === binding.oldValue || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -28,17 +26,16 @@ const numberPop = {
 };
 const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Cadastro salvo no navegador (se existir) ou dados de exemplo.
 const saved = AgroData.load();
 const metadata = saved || { machines: [], sectors: [] };
 const initialSectors = [], initialMachines = [];
 let refreshing = null;
 let slowTimer = null;
-const allCategories = [...AgroData.CATEGORIES, { key:'outras', label:'Categoria não informada' }];
+const semCategoria = { key:'outras', label:'Categoria não informada', singular:'Categoria não informada' };
 const CHART_META = {
-  temp: { label: 'Temperatura do processo', unit: '°C', digits: 1, span: 6 },
-  rpm: { label: 'Rotação', unit: 'rpm', digits: 0, span: 300 },
-  pressao: { label: 'Torque', unit: 'N·m', digits: 2, span: 1 }
+  temp: { label: 'Temperatura do processo', unit: '°C', digits: 1 },
+  rpm: { label: 'Rotação', unit: 'rpm', digits: 0 },
+  pressao: { label: 'Torque', unit: 'N·m', digits: 2 }
 };
 const TELEMETRY_WINDOW_MS = 80000;
 const REGIONAL_SECTORS = ['Setor Norte', 'Setor Sul', 'Setor Leste', 'Setor Oeste'];
@@ -79,7 +76,6 @@ const app = createApp({
       toasts: [],
       confirmDialog: null,
 
-      // Preferências persistentes do usuário: aplicar somente valores confirmados.
       preferences: { ...storedPreferences },
       settingsDraft: { ...storedPreferences },
       settingsTab: 'account',
@@ -93,7 +89,6 @@ const app = createApp({
       machines: initialMachines,
       sectors: initialSectors,
 
-      // Máquinas
       machineSector: 'Todos',
       machineOrder: 'default',
       machineHistory: [],
@@ -105,6 +100,7 @@ const app = createApp({
       reportPeriod:'day', generatingReport:false,
       machineStatus: 'all',
       priorities:AgroOrdersApi.priorities, orderStates:AgroOrdersApi.states, orderSymptoms:'',
+      orderView:'queue', orderDetail:null, detailError:'', detailId:null, detailRequest:null, queueScroll:0, queueOrigin:null, claimingId:null, claimError:'',
       queueFilter:{priority:'',status:'',machineId:'',sector:'',technicianId:''},
       orders: [], orderVersion:0, orderBusy:false, ordersLoaded:false, ordersError:'', connectionError:'', lastDataRefresh:null, loggingOut:false, manualRefreshing:false, backendAlerts: [],
       orderMachine: '',
@@ -113,11 +109,10 @@ const app = createApp({
       orderImpact: '',
       reportSnapshot: {machines:[], events:[], time:Date.now(), start:Date.now()},
       machineTab: 'Todas',
-      machineTabs: ['Todas', 'Colheitadeiras', 'Tratores'],
+      novaCategoria: '',
       openId: null,
       autoRotate: !reducedMotion,
 
-      // Dashboard
       chartKey: storedPreferences.telemetryMetric,
       alertFilter: 'all',
       selectedSector: '',
@@ -126,9 +121,8 @@ const app = createApp({
       telemetryOnlyAlerts: storedPreferences.telemetryOnlyAlerts,
       chartTabs: Object.keys(CHART_META).map(k => ({ key: k, label: CHART_META[k].label })),
 
-      // Cadastro
       cadTab: 'Máquina', remoteSectors: [], remoteMachines: [], savingCadastro: false,
-      categories: AgroData.CATEGORIES,
+      categories: [],
       behaviors: AgroData.BEHAVIORS,
       form: emptyForm('colheitadeira', initialSectors.length ? initialSectors[0].nome : ''),
       formError: '',
@@ -138,7 +132,6 @@ const app = createApp({
       sectorError: '',
       sectorOk: '',
 
-      // Relatório
       events: [],
       now: Date.now(),
       reportSetor: 'Todos',
@@ -146,6 +139,8 @@ const app = createApp({
     };
   },
   computed: {
+    allCategories() { return [...this.categories, semCategoria]; },
+    machineTabs() { return [{key:'Todas',label:'Todas'}, ...this.allCategories]; },
     historyQuery() {
       if (!this.historyExpanded || !this.currentMachine || !this.historyEnd) return '';
       return new URLSearchParams({maquina:this.currentMachine.id, fim:this.historyEnd, periodo:this.historyPeriod,
@@ -160,9 +155,18 @@ const app = createApp({
         label:r.falha === null ? 'Sem análise conclusiva' : r.falha ? 'Indicação de falha' : 'Sem indicação de falha'
       }));
     },
+    dashboardMachines() {
+      const active = new Set(this.remoteMachines.filter(machine => machine.ativa && machine.setorAtivo).map(machine => machine.id));
+      return this.machines.filter(machine => active.has(machine.id));
+    },
     latestReadings() {
-      const ids = new Set();
-      return this.machineHistory.filter(r => { if (ids.has(r.id) || (this.selectedSector && r.sector !== this.selectedSector)) return false; ids.add(r.id); return true; }).slice(0,3);
+      const active = new Set(this.dashboardMachines.map(machine => machine.id));
+      const seen = new Set();
+      return this.machineHistory.filter(reading => {
+        if (!active.has(reading.id) || seen.has(reading.id) || (this.selectedSector && reading.sector !== this.selectedSector)) return false;
+        seen.add(reading.id);
+        return true;
+      }).slice(0, 3);
     },
     userProfileLabel() { return userLabel[this.currentUser.perfil] || 'Visitante'; },
     userInitials() { return this.currentUser.nome.slice(0, 2).toUpperCase(); },
@@ -172,8 +176,8 @@ const app = createApp({
       return out;
     },
     counts() {
-      const c = { total: this.machines.length, ok: 0, warn: 0, crit: 0 };
-      this.machines.forEach(m => { c[this.evaluations[m.id].status] += 1; });
+      const c = { total: this.dashboardMachines.length, ok: 0, warn: 0, crit: 0 };
+      this.dashboardMachines.forEach(m => { c[this.evaluations[m.id].status] += 1; });
       return c;
     },
     alertCount() {
@@ -213,6 +217,15 @@ const app = createApp({
     currentMachine() {
       return this.machines.find(m => m.id === this.openId) || null;
     },
+    hasMachineModel() {
+      return AgroData.CATEGORIES.some(c => c.key === this.currentMachine?.category);
+    },
+    viewerParts() {
+      const category = this.currentMachine?.category;
+      if (category === 'semeadora') return [['reservatorio', 'Reservatório'], ['discos', 'Discos de semeadura']];
+      if (category === 'plantadeira') return [['dosadores', 'Dosadores'], ['linhas', 'Linhas de plantio']];
+      return [['motor', 'Motor'], ['transmissao', 'Transmissão'], ['hidraulica', 'Hidráulica']];
+    },
     pageSubtitle() {
       const c = this.counts;
       if (this.activeMenu === 'Dashboard') {
@@ -224,14 +237,14 @@ const app = createApp({
       if (this.activeMenu === 'Ordens de serviço') return '';
       return 'Consulte e imprima as leituras registradas';
     },
-    // Dashboard
+
     attentionList() {
-      return this.machines
+      return this.dashboardMachines
         .map(m => ({ m: m, ev: this.evaluations[m.id] }))
         .filter(r => r.ev.status !== 'ok')
         .sort((a, b) => (b.ev.status === 'crit') - (a.ev.status === 'crit') || a.m.id.localeCompare(b.m.id));
     },
-    // Acessos rápidos da Início: só destinos que existem e que o perfil pode abrir.
+
     homeShortcuts() {
       const can = label => this.menu.some(item => item.label === label);
       const svg = body => '<svg viewBox="0 0 36 36" aria-hidden="true">' + body + '</svg>';
@@ -256,7 +269,7 @@ const app = createApp({
       return this.alertFilter === 'all' ? this.attentionList : this.attentionList.filter(r => r.ev.status === this.alertFilter);
     },
     sectorMachines() {
-      return this.machines.filter(m => m.setor === this.selectedSector)
+      return this.dashboardMachines.filter(m => m.setor === this.selectedSector)
         .sort((a, b) => a.id.localeCompare(b.id));
     },
     sectorRows() {
@@ -265,7 +278,7 @@ const app = createApp({
         return index < 0 ? REGIONAL_SECTORS.length : index;
       };
       return this.sectors.map(s => {
-        const items = this.machines.filter(m => m.setor === s.nome);
+        const items = this.dashboardMachines.filter(m => m.setor === s.nome);
         const row = { s, total: items.length, ok: 0, warn: 0, crit: 0, unknown: 0 };
         items.forEach(m => { row[m.condition.status] += 1; });
         return row;
@@ -273,17 +286,16 @@ const app = createApp({
         .sort((a, b) => regionOrder(a.s.nome) - regionOrder(b.s.nome));
     },
     fleetSplit() {
-      const n = c => this.machines.filter(m => m.category === c).length;
+      const n = c => this.dashboardMachines.filter(m => m.category === c).length;
       return [
-        { label: 'Tratores', value: n('trator') },
-        { label: 'Colheitadeiras', value: n('colheitadeira') },
-        { label: 'Setores', value: this.sectors.length }
+        ...this.allCategories.map(c => ({label:c.label,value:n(c.key)})),
+        { label: 'Setores', value: this.sectorRows.length }
       ];
     },
     okShare() { return this.counts.total ? Math.round((this.counts.ok / this.counts.total) * 100) : 0; },
     issueTotals() {
       const t = { warn: 0, crit: 0 };
-      this.machines.forEach(m => this.evaluations[m.id].issues.forEach(i => { if (i.level === 2) t.crit += 1; else t.warn += 1; }));
+      this.dashboardMachines.forEach(m => this.evaluations[m.id].issues.forEach(i => { if (i.level === 2) t.crit += 1; else t.warn += 1; }));
       return t;
     },
     alertRows() {
@@ -293,14 +305,14 @@ const app = createApp({
       }));
     },
     telemetryScopes() {
-      const cats = AgroData.CATEGORIES.filter(c => this.machines.some(m => m.category === c.key))
-        .map(c => ({ value: 'cat:' + c.key, label: c.label + ' (' + this.machines.filter(m => m.category === c.key).length + ')' }));
-      const ms = this.machines.map(m => ({ value: 'm:' + m.id, label: m.id + ' · ' + m.name + ' · ' + m.setor }));
-      return [{ value: 'all', label: 'Toda a frota (' + this.machines.length + ')' }].concat(cats, ms);
+      const cats = this.allCategories.filter(c => this.dashboardMachines.some(m => m.category === c.key))
+        .map(c => ({ value: 'cat:' + c.key, label: c.label + ' (' + this.dashboardMachines.filter(m => m.category === c.key).length + ')' }));
+      const ms = this.dashboardMachines.map(m => ({ value: 'm:' + m.id, label: m.id + ' · ' + m.name + ' · ' + m.setor }));
+      return [{ value: 'all', label: 'Toda a frota (' + this.dashboardMachines.length + ')' }].concat(cats, ms);
     },
     telemetry() {
       const key = this.chartKey, meta = CHART_META[key], sc = this.telemetryScope;
-      let list = this.machines;
+      let list = this.dashboardMachines;
       if (sc.indexOf('cat:') === 0) list = list.filter(m => m.category === sc.slice(4));
       else if (sc.indexOf('m:') === 0) list = list.filter(m => m.id === sc.slice(2));
       const level = m => ({ crit:2, warn:1, ok:0 })[m.evaluation.status];
@@ -346,15 +358,11 @@ const app = createApp({
       return { meta, series, available, limits, scopeTotal, outCount, emptyText, latestTime,
         delayed: latestTime !== null && this.now - latestTime >= 30000 };
     },
-    chart() {
-      return AgroData.fleetChart(this.machines, this.chartKey, CHART_META[this.chartKey].span);
-    },
 
-    // Máquinas
     groupedMachines() {
       const term = this.search.trim().toLowerCase();
-      return allCategories
-        .filter(c => this.machineTab === 'Todas' || this.machineTab === c.label)
+      return this.allCategories
+        .filter(c => this.machineTab === 'Todas' || this.machineTab === c.key)
         .map(c => ({
           key: c.key,
           label: c.label,
@@ -367,7 +375,6 @@ const app = createApp({
         .filter(g => g.items.length);
     },
 
-    // Cadastro
     registeredGroups() {
       const local = new Map(this.machines.map(m => [m.id, m]));
       const rows = this.remoteMachines.map(r => ({
@@ -376,7 +383,7 @@ const app = createApp({
       }));
       const groups = this.categories.map(c => ({ ...c, machines: rows.filter(m => m.category === c.key) }));
       const others = rows.filter(m => !m.category || m.category === 'outras');
-      if (others.length) groups.push({ key: 'outras', label: 'Máquinas sem categoria informada', machines: others });
+      groups.push({ key: 'outras', label: 'Máquinas sem categoria informada', machines: others });
       return groups;
     },
     homeDescription() {
@@ -397,6 +404,15 @@ const app = createApp({
         ...filtered.filter(order => order.status !== waiting)
       ];
     },
+    orderGroups() {
+      if (this.currentUser.perfil !== 'tecnico') return [{title:'', rows:this.visibleOrders}];
+      const mine = this.currentUser.id;
+      return [
+        {title:'Minhas ordens', rows:this.visibleOrders.filter(o => o.technicianId === mine)},
+        {title:'Disponíveis', rows:this.visibleOrders.filter(o => o.status === 'Autorizada' && o.technicianId !== mine)},
+        {title:'Solicitações e outras ordens', rows:this.visibleOrders.filter(o => o.status !== 'Autorizada' && o.technicianId !== mine)}
+      ];
+    },
     queueOptions() {
       const unique = key => [...new Set(this.orders.map(o => o[key]).filter(Boolean))].sort();
       return {machines:unique('machineId'), sectors:unique('sector'),
@@ -406,7 +422,7 @@ const app = createApp({
       return Object.fromEntries(this.orders.filter(o => !['Concluída', 'Cancelada', 'Recusada'].includes(o.status)).map(o => [o.machineId, o]));
     },
     suggestedId() { return AgroData.nextId([...this.remoteMachines, ...this.machines], this.form.category); },
-    suggestedName() { return AgroData.DEFAULT_NAME[this.form.category]; },
+    suggestedName() { return AgroData.DEFAULT_NAME[this.form.category] || this.allCategories.find(c => c.key === this.form.category)?.singular; },
     sectorCounts() {
       const out = {};
       this.sectors.forEach(s => { out[s.nome] = 0; });
@@ -414,7 +430,6 @@ const app = createApp({
       return out;
     },
 
-    // Relatório
     reportRows() {
       return (this.reportSnapshot?.machines || this.machines)
         .filter(m => (this.reportSetor === 'Todos' || m.setor === this.reportSetor) &&
@@ -439,12 +454,18 @@ const app = createApp({
       return (this.reportSnapshot?.events || this.events).filter(e => ids.indexOf(e.id) !== -1).slice(0, 30);
     },
     reportFilter() {
-      const cat = this.reportCategoria === 'Todas' ? 'Todas'
-        : (this.reportCategoria === 'trator' ? 'Tratores' : 'Colheitadeiras');
+      const cat = this.allCategories.find(category => category.key === this.reportCategoria)?.label || 'Todas';
       return 'Setor: ' + this.reportSetor + '. Categoria: ' + cat + '.';
     }
   },
   watch: {
+    currentMachine(machine, previous) {
+      if (machine && machine.id === previous?.id && machine.category !== previous.category) {
+        this.$nextTick(() => this.mountViewer());
+        return;
+      }
+      if (viewer && machine && machine.id === previous?.id) viewer.setIssues(this.issuesFor(machine));
+    },
     historyExpanded(open) { if (open) this.historyEnd = new Date().toISOString(); },
     async historyQuery(query) {
       const request = ++this.historyRequest;
@@ -489,8 +510,6 @@ const app = createApp({
     document.addEventListener('keydown', this.onGlobalKeydown);
   },
   beforeUnmount() {
-
-
 
     window.removeEventListener('offline', this.connectionChanged);
     window.removeEventListener('online', this.connectionChanged);
@@ -663,7 +682,6 @@ const app = createApp({
       }
     },
 
-    // Navegação, com proteção de alterações não salvas em Configurações.
     confirmDiscardSettings() {
       if (this.activeMenu !== 'Configurações' || !this.settingsDirty) return true;
       if (!window.confirm('Descartar alterações de configurações que ainda não foram salvas?')) return false;
@@ -699,6 +717,9 @@ const app = createApp({
       });
     },
     machineIcon(category) {
+      if (category === 'semeadora' || category === 'plantadeira') {
+        return '<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 12h4l3-3h16M9 9l-2-5h18l-2 5M15 9v5m7-5v5"/><circle cx="10" cy="14" r="2.5"/><circle cx="23" cy="15" r="2"/></svg>';
+      }
       return category === 'colheitadeira'
         ? '<svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="9" cy="15" r="3.4"/><circle cx="22" cy="16" r="2.4"/><path d="M1 5.5h4V14M5 5.5h5.5V3H19v6h5.5v5.5M10.5 3v6.5"/></svg>'
         : '<svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="8" cy="14" r="5"/><circle cx="23" cy="16" r="3"/><path d="M13 12.5h5.5M13 7.5V4h6l2.5 6.5h4V13M3 9h5"/></svg>';
@@ -712,7 +733,6 @@ const app = createApp({
       this.showMachine(id);
     },
 
-    // Configurações: o mesmo adaptador será substituído pela API quando existir backend.
     compareMachines(a, b) {
       const byId = () => a.id.localeCompare(b.id, 'pt-BR', { numeric: true });
       const sort = this.machineOrder === 'default' ? this.preferences.machineSort : this.machineOrder;
@@ -803,13 +823,15 @@ const app = createApp({
         return false;
       }
       const data = await AgroOperacao.snapshot(metadata.machines);
+      this.categories = data.categories;
       this.machines = data.machines;
-      if (!this.telemetryScopes.some(option => option.value === this.telemetryScope)) this.telemetryScope = 'all';
       this.remoteMachines = data.catalog.machines;
+      if (!this.telemetryScopes.some(option => option.value === this.telemetryScope)) this.telemetryScope = 'all';
       this.connectionError = '';
       this.lastDataRefresh = Date.now();
       this.remoteSectors = data.catalog.sectors.map(s => ({ ...s, hectares:s.hectares ?? metadata.sectors.find(x => x.nome === s.nome)?.hectares }));
       this.sectors = this.remoteSectors;
+      if (this.selectedSector && !this.sectorRows.some(row => row.s.nome === this.selectedSector)) this.selectedSector = '';
       if (!this.remoteSectors.some(s => s.ativo && s.nome === this.form.setor))
         this.form.setor = this.remoteSectors.find(s => s.ativo)?.nome || '';
       this.backendAlerts = data.alerts;
@@ -821,14 +843,52 @@ const app = createApp({
       if (AgroOrdersApi.canConsult(this.currentUser.perfil)) await this.loadOrders();
       return true;
     },
-    issuesFor(m) {
-      return [];
+    issuesFor(machine) {
+      return (machine.evaluation?.issues || [])
+        .filter(({alert}) => ['ABERTO', 'RECONHECIDO'].includes(alert?.status))
+        .map(({alert}) => {
+          const reading = machine.reading;
+          const rpm = reading?.rotationalSpeed;
+          const range = machine.ranges?.find(item => item.sensor === 'rpm');
+          const outside = ['trator', 'colheitadeira'].includes(machine.category) && reading?.falha === true && reading.id === alert.ultimaLeituraId &&
+            Number.isFinite(rpm) && (
+              (Number.isFinite(range?.minimo) && rpm < range.minimo) ||
+              (Number.isFinite(range?.maximo) && rpm > range.maximo)
+            );
+          const status = AgroAlertsApi.states[alert.status];
+
+          const demoParts = {
+            trator: ['transmissao', 'Transmissão'],
+            semeadora: ['discos', 'Discos de semeadura'],
+            plantadeira: ['dosadores', 'Dosadores']
+          };
+          const demoPart = demoParts[machine.category];
+          const demoMatch = /^demo-falha-(transmissao|discos|dosadores)-[0-9]{13}-[a-z0-9]+-(.+)$/i.exec(reading?.messageId || '');
+          const localizedDemo = reading?.falha === true && reading.id === alert.ultimaLeituraId &&
+            demoPart && demoMatch?.[1] === demoPart[0] && demoMatch[2] === machine.id;
+          const level = alert.status === 'ABERTO' ? 2 : 1;
+          if (localizedDemo) {
+            return {
+              anchor: demoPart[0],
+              level,
+              part: demoPart[1] + ' · #' + alert.id,
+              description: status + '. Componente selecionado no cenário de teste do Node-RED.'
+            };
+          }
+          return {
+            anchor: outside ? 'transmissao' : 'alertaGeral',
+            level,
+            part: outside ? 'Inspecionar transmissão · #' + alert.id : 'Alerta #' + alert.id + ' · ' + status,
+            description: outside
+              ? status + '. Rotação de ' + this.fmt(rpm, 0) + ' rpm fora da faixa na leitura de falha. Investigue o conjunto de transmissão.'
+              : 'Indicação de falha na máquina. A peça afetada ainda precisa ser investigada.'
+          };
+        });
     },
     persist() {
       AgroData.save(metadata.machines, metadata.sectors);
     },
 
-    // Máquinas (detalhe e 3D)
     showMachine(id) {
       this.openId = id;
       this.historyExpanded = false;
@@ -845,7 +905,7 @@ const app = createApp({
       this.destroyViewer();
       this.viewerUnavailable = false;
       const m = this.currentMachine;
-      if (!m || m.category === 'outras' || !this.$refs.stage) return;
+      if (!m || !this.hasMachineModel || !this.$refs.stage) return;
       try {
         viewer = new MachineViewer(this.$refs.stage, {
           type: m.category,
@@ -868,7 +928,6 @@ const app = createApp({
     resetView() { if (viewer) viewer.resetView(); },
     focusIssue(issue) { this.autoRotate = false; if (viewer) { viewer.setAutoRotate(false); viewer.focus(issue.anchor); } },
 
-    // Cadastro de máquinas
     async addMachine() {
       if (this.savingCadastro) return;
       this.formOk = '';
@@ -883,7 +942,7 @@ const app = createApp({
       this.savingCadastro = true;
       if (refreshing) await refreshing;
       try {
-        const record = await AgroSenseAuth.post('/api/maquinas', { id: result.config.id, nome: result.config.name, modelo:result.config.modelo, setorId: sector.id });
+        const record = await AgroSenseAuth.post('/api/maquinas', { id: result.config.id, nome: result.config.name, modelo:result.config.modelo, categoria:result.config.category === 'outras' ? null : result.config.category, setorId: sector.id });
         this.remoteMachines.push(record);
       } catch (err) { this.formError = err.message; return; }
       finally { this.savingCadastro = false; }
@@ -895,9 +954,22 @@ const app = createApp({
       this.formOk = 'Máquina ' + m.id + ' adicionada ao ' + m.setor + '.';
       this.form = emptyForm(this.form.category, this.form.setor);
     },
+    async adicionarCategoria() {
+      try {
+        await AgroSenseAuth.post('/api/categorias',{nome:this.novaCategoria.trim()});
+        this.novaCategoria = '';
+        await this.tick();
+      } catch (err) { this.showToast(err.message,'error'); }
+    },
+    async classificarMaquina(id, valor) {
+      try {
+        await AgroSenseAuth.patch('/api/maquinas/'+encodeURIComponent(id)+'/categoria',{categoria:valor === 'outras' ? null : valor});
+        if (refreshing) await refreshing;
+        await this.tick();
+      } catch (err) { this.showToast(err.message,'error'); }
+    },
     removeMachine(id) { if (this.remoteMachines.some(m => m.id === id)) { this.showToast('A API permite inativação da máquina. A exclusão está indisponível.', 'info'); return; } this.requestConfirm('machine', id); },
 
-    // Cadastro de setores
     async addSector() {
       if (this.savingCadastro) return;
       this.sectorOk = '';
@@ -941,17 +1013,7 @@ const app = createApp({
       if (orderVersion !== this.orderVersion) return;
       this.ordersLoaded = true;
       this.ordersError = '';
-      for (const row of next) {
-        const prior = this.orders.find(o => o.id === row.id);
-        row.historyOpen = prior?.historyOpen || false;
-        if (prior?.version === row.version) {
-          row.history = prior.history;
-          row.historyError = prior.historyError;
-          row.historyLoading = prior.historyLoading;
-        }
-      }
       this.orders = next;
-      for (const row of this.orders.filter(o => o.historyOpen && !o.history && !o.historyError)) await this.readOrderHistory(row);
     },
     async loadOrderHistory(order, event) {
       order.historyOpen = event.target.open;
@@ -961,7 +1023,7 @@ const app = createApp({
       if (order.historyLoading) return;
       order.historyLoading = true;
       order.historyError = '';
-      const currentOrder = () => this.orders.find(o => o.apiId === order.apiId && o.version === order.version);
+      const currentOrder = () => this.orderDetail?.apiId === order.apiId && this.orderDetail.version === order.version ? this.orderDetail : null;
       try {
         const rows = await AgroOperacao.pages(page => AgroOrdersApi.history(order.apiId, page));
         const current = currentOrder();
@@ -975,8 +1037,65 @@ const app = createApp({
         if (current) current.historyLoading = false;
       }
     },
-    viewOrder(id) { Object.keys(this.queueFilter).forEach(k => this.queueFilter[k]=''); if (this.goMenu('Ordens de serviço')) this.$nextTick(() => document.getElementById(id)?.focus()); },
-    prepareOrder(id) { if (this.goMenu('Ordens de serviço')) this.orderMachine = id; },
+    viewOrder(id) {
+      const row = this.orders.find(o => o.id === id);
+      if (row) this.openOrderDetail(row.apiId);
+    },
+    enterOrderView(view) {
+      if (this.activeMenu === 'Ordens de serviço' && this.orderView === 'queue') {
+        this.queueScroll = window.scrollY;
+        this.queueOrigin = document.activeElement?.id || null;
+      } else if (this.activeMenu !== 'Ordens de serviço') {
+        this.queueScroll = 0;
+        this.queueOrigin = null;
+      }
+      if (!this.goMenu('Ordens de serviço')) return false;
+      this.orderView = view;
+      return true;
+    },
+    focusOrderDetail() {
+      this.$nextTick(() => {
+        window.scrollTo(0,0);
+        this.$refs.orderDetailHeading?.focus({preventScroll:true});
+      });
+    },
+    async openOrderDetail(id, confirmed) {
+      if (!this.enterOrderView('detail')) return;
+      this.detailId = id;
+      this.detailRequest = null;
+      this.detailError = '';
+      this.orderDetail = confirmed ? AgroOperacao.orderRow(confirmed) : null;
+      this.focusOrderDetail();
+      if (confirmed) return;
+      const request = Symbol();
+      this.detailRequest = request;
+      try {
+        const order = await AgroOrdersApi.detail(id);
+        if (this.detailRequest === request && this.orderView === 'detail' && this.detailId === id)
+          this.orderDetail = AgroOperacao.orderRow(order);
+      } catch (err) {
+        if (this.detailRequest === request && this.orderView === 'detail' && this.detailId === id)
+          this.detailError = err.message;
+      }
+    },
+    backToOrderQueue() {
+      this.detailRequest = null;
+      this.orderView = 'queue';
+      this.detailId = null;
+      this.orderDetail = null;
+      this.$nextTick(() => {
+        (document.getElementById(this.queueOrigin) || this.$refs.queueHeading)?.focus({preventScroll:true});
+        window.scrollTo(0,this.queueScroll);
+      });
+    },
+    prepareOrder(id = '') {
+      if (this.currentUser.perfil === 'gestor' || !this.enterOrderView('request')) return;
+      if (id) this.orderMachine = id;
+      this.$nextTick(() => {
+        this.$refs.orderForm?.scrollIntoView({block:'start'});
+        this.$refs.orderForm?.querySelector('select')?.focus({preventScroll:true});
+      });
+    },
     async createOrder() {
       if (this.orderBusy) return;
       this.orderBusy = true;
@@ -985,6 +1104,7 @@ const app = createApp({
           sistema:this.orderSystem, impacto:this.orderImpact, descricao:this.orderDescription, sintomas:this.orderSymptoms });
         this.orderSymptoms = this.orderDescription = this.orderSystem = this.orderImpact = this.orderMachine = '';
         this.showToast(order.numero + ' enviada ao gestor.');
+        this.backToOrderQueue();
         await this.loadOrders();
       } catch (err) { this.showToast(err.message,'error'); } finally { this.orderBusy=false; }
     },
@@ -1025,11 +1145,35 @@ const app = createApp({
         }
       }
       this.orderBusy = true;
+      if (action === 'start') {
+        this.claimingId = order.apiId;
+        this.claimError = '';
+      }
       try {
         const updated = await AgroSenseAuth.patch('/api/ordens-servico/' + order.apiId + '/status', body);
         this.showToast(updated.numero + ' · ' + AgroOrdersApi.states[updated.status]);
+        if (action === 'start' && updated.id === order.apiId &&
+            updated.tecnicoId === this.currentUser.id && updated.status === 'EM_ANDAMENTO') {
+          await this.openOrderDetail(order.apiId, updated);
+        } else if (this.orderView === 'detail' && this.detailId === updated.id) {
+          this.orderDetail = AgroOperacao.orderRow(updated);
+        }
         await this.loadOrders();
-      } catch (err) { this.showToast(err.message,'error'); } finally { this.orderBusy=false; }
+      } catch (err) {
+        if (action === 'start') {
+          const unavailable = err.status === 404;
+          this.claimError = unavailable
+            ? 'A OS saiu da fila disponível. Outro técnico pode ter assumido o atendimento.'
+            : 'Não foi possível assumir a OS. ' + err.message;
+          if (this.orderView === 'detail') this.backToOrderQueue();
+          if (unavailable || err.status === 409) await this.loadOrders();
+        } else {
+          this.showToast(err.message,'error');
+        }
+      } finally {
+        this.claimingId = null;
+        this.orderBusy = false;
+      }
     },
     async recognize(alert) {
       if (this.recognizingAlert) return;
@@ -1074,12 +1218,9 @@ const app = createApp({
   }
 });
 
-// Registra a diretiva na instância existente; não introduz outra dependência.
 app.directive('number-pop', numberPop);
-AgroChart.mixins = [AgroChartTheme];
 SectorChart.mixins = [AgroChartTheme];
 TelemetryChart.mixins = [AgroChartTheme];
-app.component('agro-chart', AgroChart);
 app.component('sector-chart', SectorChart);
 app.component('telemetry-chart', TelemetryChart);
 app.component('agro-select', AgroSelect);

@@ -1,4 +1,4 @@
-/* Preferências locais do AgroSense. Trocar este adaptador por API quando existir backend. */
+
 (() => {
   'use strict';
 
@@ -24,13 +24,12 @@
   });
 
   function keyFor(userId) {
-    // A chave usa somente o identificador da sessão, nunca senha nem token.
+
     return PREFIX + encodeURIComponent(String(userId || 'local').trim().toLowerCase());
   }
   function validScope(value) {
     return value === 'all'
-      || value === 'cat:trator'
-      || value === 'cat:colheitadeira'
+      || (typeof value === 'string' && /^cat:[a-z0-9-]{1,48}$/.test(value))
       || (typeof value === 'string' && /^m:[a-z0-9_-]{1,48}$/i.test(value));
   }
   function normalize(value) {

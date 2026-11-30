@@ -1,20 +1,28 @@
 # AgroSense
 
-Aplicação de manutenção preditiva com telemetria MQTT, alertas e ordens de serviço. O simulador envia leituras para 12 máquinas.
+## Primeiro uso em outro computador Windows
 
-| Pasta | Conteúdo |
-| --- | --- |
-| `frontend/` | Interface e servidor Node.js |
-| `backend/` | API Spring Boot, migrações e modelo ONNX |
-| `database/` | Esquema inicial do PostgreSQL e cadastro opcional da frota simulada |
-| `node-red/` | Fluxo de simulação para importar |
+1. Extraia o ZIP inteiro em uma pasta. Use Windows 10 ou 11 de 64 bits, JDK 21, Node.js LTS e PostgreSQL 18 com o serviço local na porta 5432. Se precisar instalar os programas, execute **Instalar-Requisitos.cmd** em um Windows com winget. Durante a instalação do PostgreSQL, defina a senha de postgres. Abra um terminal novo e confira com `java -version` e `node --version`.
+2. Execute **Configurar-Banco.cmd** uma vez. Digite a senha de postgres e crie duas senhas diferentes de 15 a 128 caracteres. Uma pertence ao usuário de banco agrosense_demo_app e a outra ao usuário do site admin@agrosense.test. O configurador cria a base agrosense_demo, as tabelas, as permissões e 12 máquinas de demonstração. Ele interrompe a instalação se o banco ou o usuário já existir.
+3. Abra **Iniciar-AgroSense.cmd** pelo Explorador de Arquivos. Na janela do backend, digite a senha que criou para agrosense_demo_app. Aguarde a mensagem “Started BackendApplication”. Na outra janela, o Node.js mostra a porta do site. Deixe as duas janelas abertas enquanto usar o sistema.
+4. Abra http://localhost:5500/login.html e entre com admin@agrosense.test e a senha do site. Nos usos seguintes, repita apenas os passos 3 e 4. Para parar, pressione Ctrl+C nas janelas. O PostgreSQL roda como serviço do Windows e mantém os registros após a reinicialização.
 
-## Executar localmente no Windows
+O frontend distribui os arquivos estáticos e encaminha /api, /login e /logout ao Spring Boot na porta 8080. Abrir o HTML diretamente ou usar Live Server pula esse encaminhamento. Se a porta 5500 estiver ocupada, defina AGROSENSE_FRONT_PORT no terminal antes de iniciar e use a porta que aparecer na janela. A execução pelo Explorador mantém o sistema independente da sessão de edição. O pacote de demonstração pode incluir um JAR pronto. No clone do GitHub, o JAR não é armazenado porque excede o limite de tamanho do GitHub; nesse caso, `Rodar-Backend.ps1` compila e inicia o código usando o Maven Wrapper e precisa de JDK 21 e acesso ao repositório Maven.
 
-Use Java 21, Node.js, PostgreSQL, Node-RED e um broker MQTT na porta 1883. A instalação verificada usa PostgreSQL 18.
+## Banco existente no notebook do projeto
 
-1. Para uma instalação nova, crie o banco `agrosense` com a conta proprietária `agrosense`. Defina a senha da conta no PostgreSQL. No banco vazio, execute em ordem os arquivos `database/01_schema.sql`, `02_ordens_servico.sql` e `03_consultas.sql`, seguidos pelos quatro scripts numerados de `backend/sql/`. Em uma instalação existente, aplique somente as migrações pendentes.
-2. Para usar o simulador, execute `database/04_frota_simulada.sql` após as migrações. O sistema exige uma conta ativa para entrar. Provisione o primeiro usuário administrativo com um hash Argon2id compatível com `SenhasConfig.java`. A API administrativa permite cadastrar os demais usuários.
-3. Rode `backend/iniciar.ps1` e digite a senha do PostgreSQL quando solicitada. O backend usa a porta 8080.
-4. Em outro terminal, rode `frontend/iniciar-front.ps1` e abra [o login local](http://localhost:5500/login.html).
-5. Importe `node-red/fluxo.json` no Node-RED, faça o deploy e clique em **INICIAR 12 maquinas**. Repita o acionamento ao reiniciar o Node-RED. O broker padrão é local e o tópico é `planta/maquina1/dados`.
+A base original chama-se agrosense. Para usá-la, feche pelo terminal a instância anterior do backend e do frontend e abra **Iniciar-Banco-Atual.cmd**. Digite a senha da conta de aplicação agrosense. A ferramenta Atualizar-Banco-Existente.ps1 destina-se a instalações que já receberam as migrações 01 a 04. Ela solicita a senha de postgres, faz um backup local e aplica a migração 05 se necessário. A etapa de limpeza considera apenas máquinas inativas sem categoria e exclui das candidatas as que possuem vínculos por chave estrangeira. Examine banco/limpar-inativas.sql antes de reutilizá-la em outra base. Guarde os backups fora do material compartilhado.
+
+## Classificação
+
+Em Cadastro → Máquinas, o administrador ou o gestor pode adicionar uma categoria e selecionar a categoria de uma máquina existente na lista. A mudança mantém o número da máquina, o histórico de leituras e as ordens de serviço. Categoria não informada continua disponível para cadastro e reclassificação. Máquinas, telemetria e relatórios usam o catálogo da API. Os quatro modelos 3D acompanham suas respectivas categorias. Categorias novas ficam disponíveis mesmo sem modelo 3D próprio.
+
+## Telemetria de demonstração
+
+Para enviar leituras, instale o broker Eclipse Mosquitto e inicie um listener MQTT local em 127.0.0.1 na porta 1883. Com Node.js instalado, execute `npm install -g node-red` e depois `node-red`. Acesse http://localhost:1880, importe node-red/flows.json pelo menu Import e clique em Deploy. No simulador da frota, clique no botão de início. Confira o indicador conectado e a hora da última leitura no dashboard. Os fluxos utilizam os identificadores das máquinas de demonstração. Para usar somente cadastros e histórico, defina AGROSENSE_MQTT_ENABLED=false antes de iniciar.
+
+## Arquivos e hospedagem
+
+frontend contém a interface e o proxy local. backend contém o código Java, modelo ONNX, migrações SQL e o JAR. banco contém o esquema inicial, dados sintéticos e o configurador. As variáveis de ambiente estão descritas em .env.example. As senhas são fornecidas em tempo de execução.
+
+O pacote atende à execução local. Para hospedagem pública, sirva o frontend e os endpoints sob a mesma origem HTTPS, use um proxy reverso de produção, restrinja PostgreSQL e MQTT à rede privada e configure autenticação e TLS do broker. Configure cookie seguro, política de expiração das sessões, segredos do ambiente e backup com restauração testada. O servidor Node incluído valida hosts locais. Uma publicação pública requer configuração e validação no domínio escolhido.

@@ -1,10 +1,4 @@
-/* AgroSense · Login.
- * PONTO DE INTEGRAÇÃO: este arquivo NÃO autentica ninguém. Ele chama window.AgroSenseAuth.login({ email, password }),
- * que deve ser fornecida pelo mecanismo de autenticação já existente no projeto e retornar (ou rejeitar) assim:
- *   resolve({ perfil: 'operador' | 'tecnico' | 'gestor' })   // perfil vindo do servidor/sessão, nunca da interface
- *   reject({ code: 'INVALID_CREDENTIALS' })                   // ou qualquer outro erro
- * Ajuste ROUTES para os caminhos reais dos painéis.
- */
+
 (() => {
   'use strict';
 
@@ -27,7 +21,6 @@
   const btn = $('#entrar'), label = $('.ag-btn__label'), alertBox = $('#form-status'), srStatus = $('#sr-status');
   const idleText = label.textContent;
 
-  /* Logo: se o arquivo não carregar, mostra o nome em texto (sem ícone de imagem quebrada) */
   const logo = $('.ag-logo');
   const logoFallback = () => {
     const t = document.createElement('p');
@@ -36,15 +29,12 @@
   };
   if (logo.complete && logo.naturalWidth === 0) logoFallback(); else logo.addEventListener('error', logoFallback, { once: true });
 
-  /* Título: entrada palavra a palavra (adaptação de Blur Text) */
   const title = $('.ag-title');
   title.innerHTML = title.textContent.trim().split(/\s+/).map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(' ');
 
-  /* Início da coreografia, depois da fonte (máx. 500 ms) */
   const start = () => requestAnimationFrame(() => { root.classList.add('ag-ready'); window.AgroScene && AgroScene.run(); });
   Promise.race([document.fonts && document.fonts.ready, new Promise((r) => setTimeout(r, 500))]).then(start);
 
-  /* Mostrar/ocultar senha */
   const toggle = $('#toggle-senha');
   toggle.addEventListener('click', () => {
     const show = pass.type === 'password';
@@ -53,7 +43,6 @@
     toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
   });
 
-  /* Validação por campo */
   function check(el) {
     const box = $('#' + el.id + '-erro');
     let msg = '';
@@ -71,7 +60,6 @@
     el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') check(el); });
   });
 
-  /* Estados do botão */
   function setState(state) {
     btn.dataset.state = state;
     btn.setAttribute('aria-disabled', String(state === 'loading'));
@@ -127,7 +115,6 @@
     }
   });
 
-  // Ajusta inclusive mensagens de erro e teclado virtual, mantendo a página fixa.
   const loginForm = $('.ag-form'), loginColumn = $('.ag-form-col');
   if (loginForm && loginColumn) {
     const fitLogin = () => {
@@ -143,7 +130,6 @@
     fitLogin();
   }
 
-  /* Parallax suave: só com mouse e sem preferência por movimento reduzido */
   const visual = $('.ag-visual');
   if (visual && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let raf = 0;

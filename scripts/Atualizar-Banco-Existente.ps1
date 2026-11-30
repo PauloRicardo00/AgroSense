@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
-Set-Location -LiteralPath $PSScriptRoot
+$root=Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $root
 $bin=Join-Path $env:ProgramFiles 'PostgreSQL\18\bin'
 $cred=Read-Host 'Senha de postgres para backup e atualizacao do banco agrosense' -AsSecureString
 try {

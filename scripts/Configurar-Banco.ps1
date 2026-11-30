@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
-Set-Location -LiteralPath $PSScriptRoot
+$root=Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $root
 function Read-Secret($prompt) {
     $value = Read-Host $prompt -AsSecureString
     try { return [Net.NetworkCredential]::new('', $value).Password } finally { $value.Dispose() }

@@ -1,9 +1,11 @@
 package br.agrosense.backend.usuarios;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -22,6 +24,11 @@ public class UsuarioRepositorio {
         return jdbc.query("SELECT " + COLUNAS + " FROM public.usuario ORDER BY id LIMIT ? OFFSET ?", MAPA, tamanho, (long) pagina * tamanho);
     }
     public long total() { return jdbc.queryForObject("SELECT count(*) FROM public.usuario", Long.class); }
+    public List<UsuarioDados> listarPorPerfis(List<String> perfis, long inicio, int limite) {
+        return new NamedParameterJdbcTemplate(jdbc).query("SELECT " + COLUNAS +
+                " FROM public.usuario WHERE perfil IN (:perfis) ORDER BY id DESC LIMIT :limite OFFSET :inicio",
+                Map.of("perfis", perfis, "limite", limite, "inicio", inicio), MAPA);
+    }
     public long administradoresAtivos() {
         return jdbc.queryForObject("SELECT count(*) FROM public.usuario WHERE ativo AND perfil = 'ADMIN'", Long.class);
     }

@@ -232,7 +232,7 @@ const app = createApp({
         return c.total + ' máquinas em ' + this.sectors.length + ' setores, ' + this.alertCount + ' com alerta';
       }
       if (this.activeMenu === 'Máquinas') return c.total + ' máquinas, ' + this.alertCount + ' com alerta';
-      if (this.activeMenu === 'Cadastro') return 'Adicione máquinas e setores';
+      if (this.activeMenu === 'Cadastro') return 'Adicione máquinas, setores e usuários';
       if (this.activeMenu === 'Configurações') return 'Gerencie sua conta e personalize sua experiência.';
       if (this.activeMenu === 'Ordens de serviço') return '';
       return 'Consulte e imprima as leituras registradas';
@@ -255,7 +255,7 @@ const app = createApp({
           icon: svg('<path d="M18 5.5 32 29.5H4z"/><path d="M18 14.5v8M18 26v.5"/>') },
         { key: 'relatorios', menu: 'Relatórios', label: 'Relatórios', text: 'Histórico e análises',
           icon: svg('<path d="M5.5 30V21h5v9M15.5 30V6h5v24M25.5 30V14h5v16"/>') },
-        { key: 'cadastro', menu: 'Cadastro', label: 'Cadastro', text: 'Máquinas e setores',
+        { key: 'cadastro', menu: 'Cadastro', label: 'Cadastro', text: 'Máquinas, setores e usuários',
           icon: svg('<rect x="6" y="5" width="24" height="26" rx="3"/><path d="M18 12v12M12 18h12"/>') },
         { key: 'telemetria', menu: 'Dashboard', target: '.telemetry-panel', label: 'Telemetria', text: 'Dados dos sensores',
           icon: svg('<path d="M3 20h7l4-11 8 19 4-8h7"/>') }
@@ -1224,6 +1224,7 @@ TelemetryChart.mixins = [AgroChartTheme];
 app.component('sector-chart', SectorChart);
 app.component('telemetry-chart', TelemetryChart);
 app.component('agro-select', AgroSelect);
+app.component('cadastro-usuarios', CadastroUsuarios);
 app.mount('#app');
 document.getElementById('app-startup').hidden = true;
 

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = UsuarioController.class)
+@RestControllerAdvice(assignableTypes = {UsuarioController.class, CadastroUsuarioController.class})
 public class UsuarioErrosHandler {
     @ExceptionHandler(ErroUsuario.class)
     public ResponseEntity<Erro> negocio(ErroUsuario e) { return ResponseEntity.status(e.status()).body(new Erro(e.codigo(), e.getMessage())); }

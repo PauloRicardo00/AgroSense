@@ -432,6 +432,7 @@
           <div class="tabs">
             <button :class="{ selected: cadTab === 'Máquina' }" @click="cadTab = 'Máquina'">Máquinas</button>
             <button :class="{ selected: cadTab === 'Setor' }" @click="cadTab = 'Setor'">Setores</button>
+            <button v-if="currentUser.perfisAtribuiveis.length" :class="{ selected: cadTab === 'Usuários' }" @click="cadTab = 'Usuários'">Usuários</button>
           </div>
         </section>
 
@@ -511,7 +512,7 @@
           </section>
         </div>
 
-        <div v-else class="cad-grid">
+        <div v-else-if="cadTab === 'Setor'" class="cad-grid">
           <form class="panel form-panel" @submit.prevent="addSector" novalidate>
             <h2>Novo setor</h2>
             <div class="form-grid one">
@@ -550,7 +551,8 @@
           </section>
         </div>
 
-        <p class="restore"><button type="button" class="link-btn" @click="restoreExamples">Atualizar cadastros</button></p>
+        <cadastro-usuarios v-else-if="currentUser.perfisAtribuiveis.length" :perfis="currentUser.perfisAtribuiveis"></cadastro-usuarios>
+        <p v-if="cadTab !== 'Usuários'" class="restore"><button type="button" class="link-btn" @click="restoreExamples">Atualizar cadastros</button></p>
       </div>
 
       <div v-else-if="activeMenu === 'Configurações'" class="settings-view">
@@ -1020,6 +1022,50 @@
     </div>
   </div>
 
+  <template id="cadastro-usuarios">
+    <div class="cad-grid">
+      <section class="panel">
+        <h2>Usuários cadastrados</h2>
+        <button v-if="!formulario" ref="adicionar" type="button" class="btn primary" @click="abrir">Adicionar usuário</button>
+        <p v-if="confirmacao" class="form-msg ok" role="status">{{ confirmacao }}</p>
+        <p v-if="erroLista" class="form-msg err" role="alert">{{ erroLista }}
+          <button class="link-btn" type="button" @click="listar(pagina)">Atualizar lista</button>
+        </p>
+        <p v-if="carregando" role="status">Carregando usuários…</p>
+        <p v-else-if="!usuarios.length && !erroLista" class="no-issue">Nenhum usuário para este perfil de acesso.</p>
+        <ul class="cad-list">
+          <li v-for="u in usuarios" :key="u.id">
+            <span class="cad-main"><b>{{ u.nome }}</b><small>{{ u.email }}</small></span>
+            <span>{{ rotulo(u.perfil) }} · {{ u.ativo ? 'Ativo' : 'Inativo' }}</span>
+          </li>
+        </ul>
+        <nav v-if="pagina || temProxima" aria-label="Páginas de usuários" class="form-actions">
+          <button type="button" class="btn ghost" :disabled="!pagina || carregando || salvando" @click="listar(pagina - 1)">Anterior</button>
+          <span>Página {{ pagina + 1 }}</span>
+          <button type="button" class="btn ghost" :disabled="!temProxima || carregando || salvando" @click="listar(pagina + 1)">Próxima</button>
+        </nav>
+      </section>
+      <form v-if="formulario" class="panel form-panel" @submit.prevent="salvar">
+        <h2>Adicionar usuário</h2>
+        <fieldset class="form-grid one" :disabled="salvando">
+          <label class="field"><span>Nome</span><input ref="nome" v-model.trim="formulario.nome" required maxlength="120"></label>
+          <label class="field"><span>E-mail</span><input v-model.trim="formulario.email" type="email" required maxlength="160"></label>
+          <label class="field"><span>Perfil</span>
+            <select v-model="formulario.perfil" required>
+              <option disabled value="">Selecione um perfil</option>
+              <option v-for="p in perfis" :key="p" :value="p">{{ rotulo(p) }}</option>
+            </select>
+          </label>
+          <label class="field"><span>Senha</span><input v-model="formulario.senha" type="password" required minlength="15" maxlength="128" autocomplete="new-password"><small>Use de 15 a 128 caracteres.</small></label>
+        </fieldset>
+        <p v-if="erro" class="form-msg err" role="alert">{{ erro }}</p>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" :disabled="salvando">{{ salvando ? 'Salvando…' : 'Salvar usuário' }}</button>
+          <button type="button" class="btn ghost" :disabled="salvando" @click="fechar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </template>
   <script src="vendor/vue.global.prod.js"></script>
   <script src="vendor/three.min.js"></script>
   <script src="js/machines.js"></script>
@@ -1029,6 +1075,7 @@
   <script src="js/charts.js"></script>
   <script src="js/chart-theme.js"></script>
   <script src="js/select.js"></script>
+  <script src="js/cadastro-usuarios.js"></script>
   <script src="js/machines-api.js"></script>
   <script src="js/alerts-api.js"></script>
   <script src="js/orders-api.js"></script>

@@ -1,7 +1,6 @@
 package br.agrosense.backend.usuarios;
 
 import java.util.List;
-import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,7 +8,14 @@ import br.agrosense.backend.seguranca.UsuariosAcesso;
 
 @Service
 public class UsuarioService {
-    private static final Set<String> PERFIS = Set.of("ADMIN", "GESTOR", "TECNICO", "OPERADOR");
+    private static final List<String> PERFIS = List.of("OPERADOR", "TECNICO", "GESTOR", "ADMIN");
+    public static List<String> perfisAtribuiveis(String perfil) {
+        return switch (perfil) {
+            case "ADMIN" -> PERFIS;
+            case "GESTOR" -> List.of("OPERADOR", "TECNICO");
+            default -> List.of();
+        };
+    }
     private final UsuarioRepositorio repo;
     private final PasswordEncoder encoder;
     public UsuarioService(UsuarioRepositorio repo, PasswordEncoder encoder) { this.repo = repo; this.encoder = encoder; }
@@ -25,10 +31,15 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioDados criar(long ator, String nome, String email, String perfil, String senha) {
+        repo.bloquearAlteracoes();
+        List<String> permitidos = repo.buscar(ator).filter(UsuarioDados::ativo)
+                .map(u -> perfisAtribuiveis(u.perfil())).orElse(List.of());
+        if (permitidos.isEmpty()) throw new ErroUsuario(403, "SEM_PERMISSAO", "Sem permissão para cadastrar usuários");
         email = UsuariosAcesso.normalizarEmail(email);
         validarCadastro(nome, email, perfil);
+        if (!permitidos.contains(perfil))
+            throw new ErroUsuario(403, "PERFIL_NAO_PERMITIDO", "Escolha um perfil que você pode atribuir");
         validarSenha(senha);
-        autorizarAlteracao(ator);
         verificarEmail(email, 0);
         return repo.criar(nome.strip(), email, perfil, encoder.encode(senha));
     }
@@ -85,4 +96,15 @@ public class UsuarioService {
             throw new ErroUsuario(400, "SENHA_INVALIDA", "A senha deve ter entre 15 e 128 caracteres");
     }
     public record Pagina(List<UsuarioDados> itens, int pagina, int tamanho, long total) { }
+
+    public ListaCadastro listarCadastro(String perfilAtor, int pagina) {
+        List<String> perfis = perfisAtribuiveis(perfilAtor);
+        if (perfis.isEmpty()) throw new ErroUsuario(403, "SEM_PERMISSAO", "Sem permissão para consultar usuários");
+        if (pagina < 0) throw new ErroUsuario(400, "PAGINACAO_INVALIDA", "Informe uma página válida");
+        int tamanho = 20;
+        var itens = repo.listarPorPerfis(perfis, (long) pagina * tamanho, tamanho + 1);
+        boolean temProxima = itens.size() > tamanho;
+        return new ListaCadastro(temProxima ? itens.subList(0, tamanho) : itens, temProxima);
+    }
+    public record ListaCadastro(List<UsuarioDados> itens, boolean temProxima) { }
 }

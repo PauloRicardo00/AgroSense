@@ -1,5 +1,7 @@
 package br.agrosense.backend.seguranca;
 
+import br.agrosense.backend.usuarios.UsuarioService;
+import java.util.List;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -60,7 +62,7 @@ public class AcessoController {
     @GetMapping("/api/auth/me")
     @ResponseBody
     public MeuAcesso meuAcesso(@AuthenticationPrincipal UsuarioAcesso u) {
-        return new MeuAcesso(u.id(), u.nome(), u.getUsername(), u.perfil());
+        return new MeuAcesso(u.id(), u.nome(), u.getUsername(), u.perfil(), UsuarioService.perfisAtribuiveis(u.perfil()));
     }
 
     @GetMapping("/api/auth/csrf")
@@ -72,7 +74,7 @@ public class AcessoController {
 
     public record TokenCsrf(String headerName, String parameterName, String token) { }
 
-    public record MeuAcesso(long id, String nome, String email, String perfil) { }
+    public record MeuAcesso(long id, String nome, String email, String perfil, List<String> perfisAtribuiveis) { }
 
     private static String csrf(HttpServletRequest request) {
         CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());

@@ -1,28 +1,180 @@
 # AgroSense
 
-## Primeiro uso em outro computador Windows
+Plataforma de **monitoramento preditivo de máquinas agrícolas**. O sistema recebe leituras de sensores por MQTT, calcula um score de falha com um modelo de aprendizado de máquina e gera alertas, histórico e ordens de serviço de manutenção em um painel web. O score não é uma probabilidade calibrada nem um diagnóstico de componente.
 
-1. Extraia o ZIP inteiro em uma pasta. Use Windows 10 ou 11 de 64 bits, JDK 21, Node.js LTS e PostgreSQL 18 com o serviço local na porta 5432. Se precisar instalar os programas, execute `scripts/Instalar-Requisitos.cmd` em um Windows com winget. Durante a instalação do PostgreSQL, defina a senha de postgres. Abra um terminal novo e confira com `java -version` e `node --version`.
-2. Execute `scripts/Configurar-Banco.cmd` uma vez. Digite a senha de postgres e crie duas senhas diferentes de 15 a 128 caracteres. Uma pertence ao usuário de banco agrosense_demo_app e a outra ao usuário do site admin@agrosense.test. O configurador cria a base agrosense_demo, as tabelas, as permissões e 12 máquinas de demonstração. Ele interrompe a instalação se o banco ou o usuário já existir.
-3. Abra `scripts/Iniciar-AgroSense.cmd` pelo Explorador de Arquivos. Na janela do backend, digite a senha que criou para agrosense_demo_app. Aguarde a mensagem “Started BackendApplication”. Na outra janela, o Node.js mostra a porta do site. Deixe as duas janelas abertas enquanto usar o sistema.
-4. Abra http://localhost:5500/login.html e entre com admin@agrosense.test e a senha do site. Nos usos seguintes, repita apenas os passos 3 e 4. Para parar, pressione Ctrl+C nas janelas. O PostgreSQL roda como serviço do Windows e mantém os registros após a reinicialização.
+Projeto Integrador Interdisciplinar 2 — CST em Análise e Desenvolvimento de Sistemas, SENAI Ribeirão Preto.
 
-O frontend distribui os arquivos estáticos e encaminha /api, /login e /logout ao Spring Boot na porta 8080. Abrir o HTML diretamente ou usar Live Server pula esse encaminhamento. Se a porta 5500 estiver ocupada, defina AGROSENSE_FRONT_PORT no terminal antes de iniciar e use a porta que aparecer na janela. A execução pelo Explorador mantém o sistema independente da sessão de edição. O pacote de demonstração pode incluir um JAR pronto. No clone do GitHub, o JAR não é armazenado porque excede o limite de tamanho do GitHub; nesse caso, `scripts/Rodar-Backend.ps1` compila e inicia o código usando o Maven Wrapper e precisa de JDK 21 e acesso ao repositório Maven.
+## Visão geral
 
-## Banco existente no notebook do projeto
+- **Telemetria em tempo real:** leituras recebidas via MQTT e salvas no PostgreSQL.
+- **Previsão de falhas:** modelo Random Forest treinado em Python, exportado para ONNX e executado no backend com ONNX Runtime. Treinado com a base AI4I 2020 (Matzka).
+- **Alertas:** gerados a partir da previsão, com reconhecimento pelo usuário.
+- **Ordens de serviço:** fluxo de manutenção com status, histórico e técnicos habilitados por setor.
+- **Cadastros:** máquinas, setores, categorias e usuários.
+- **Painel web:** gráficos, resumo da frota e modelos 3D por categoria de máquina.
+- **Acesso por perfil:** `OPERADOR`, `TECNICO`, `GESTOR` e `ADMIN`.
 
-A base original chama-se agrosense. Para usá-la, feche pelo terminal a instância anterior do backend e do frontend e abra `scripts/Iniciar-Banco-Atual.cmd`. Digite a senha da conta de aplicação agrosense. A ferramenta `scripts/Atualizar-Banco-Existente.ps1` destina-se a instalações que já receberam as migrações 01 a 04. Ela solicita a senha de postgres, faz um backup local e aplica a migração 05 se necessário. A etapa de limpeza considera apenas máquinas inativas sem categoria e exclui das candidatas as que possuem vínculos por chave estrangeira. Examine `banco/limpar-inativas.sql` antes de reutilizá-la em outra base. Guarde os backups fora do material compartilhado.
+## Arquitetura
 
-## Classificação
+```
+Node-RED (simulador) ──► Mosquitto (MQTT) ──► Backend Spring Boot ──► PostgreSQL
+                                                │      ▲
+                                      ONNX Runtime     │ /api
+                                    (modelo de falhas) │
+                                                  Frontend (Node.js)
+                                                  navegador em :5500
+```
 
-Em Cadastro → Máquinas, o administrador ou o gestor pode adicionar uma categoria e selecionar a categoria de uma máquina existente na lista. A mudança mantém o número da máquina, o histórico de leituras e as ordens de serviço. Categoria não informada continua disponível para cadastro e reclassificação. Máquinas, telemetria e relatórios usam o catálogo da API. Os quatro modelos 3D acompanham suas respectivas categorias. Categorias novas ficam disponíveis mesmo sem modelo 3D próprio.
+O frontend serve os arquivos estáticos e encaminha `/api`, `/login` e `/logout` ao backend na porta 8080.
+
+## Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, JDBC, Data JPA/Hibernate) |
+| Banco de dados | PostgreSQL 18 |
+| Mensageria | MQTT (Eclipse Mosquitto), cliente Eclipse Paho |
+| Modelo de IA | Random Forest (Python), ONNX Runtime 1.23 |
+| Simulação | Node-RED |
+| Frontend | HTML, CSS, JavaScript, Vue 3, ECharts, Three.js |
+
+## Estrutura do repositório
+
+```
+AgroSense/
+├── backend/    Código Java, modelo ONNX (backend/modelo) e migrações SQL (backend/sql)
+├── banco/      Esquema inicial, dados de demonstração e configurador do banco
+├── frontend/   Interface web e servidor local com proxy
+├── node-red/   Fluxos do simulador de telemetria (flows.json)
+├── scripts/    Atalhos Windows de instalação, configuração e inicialização
+└── .env.example  Referência das variáveis de ambiente
+```
+
+## Como executar (Windows)
+
+### Requisitos
+
+- Windows 10 ou 11 de 64 bits
+- JDK 21
+- Node.js LTS
+- PostgreSQL 18 com o serviço local na porta 5432 (defina a senha do usuário `postgres` durante a instalação)
+
+Para instalar os requisitos automaticamente em um Windows com winget, execute `scripts/Instalar-Requisitos.cmd`. Depois, abra um terminal novo e confira com `java -version` e `node --version`.
+
+### Primeiro uso
+
+1. **Configure o banco (uma vez).** Execute `scripts/Configurar-Banco.cmd`. Informe a senha do `postgres` e crie duas senhas diferentes, de 15 a 128 caracteres: uma para o usuário de banco `agrosense_demo_app` e outra para o usuário do site `admin@agrosense.test`. O configurador cria a base `agrosense_demo`, as tabelas, as permissões e 12 máquinas de demonstração. Ele interrompe a instalação se o banco ou o usuário já existir.
+2. **Inicie o sistema.** Abra `scripts/Iniciar-AgroSense.cmd` pelo Explorador de Arquivos. Na janela do backend, digite a senha de `agrosense_demo_app` e aguarde a mensagem `Started BackendApplication`. A outra janela é o frontend e mostra a porta do site. Mantenha as duas abertas durante o uso.
+3. **Acesse.** Abra <http://localhost:5500/login.html> e entre com `admin@agrosense.test` e a senha do site.
+
+Nos usos seguintes, repita apenas os passos 2 e 3. Para parar, pressione `Ctrl+C` nas duas janelas. O PostgreSQL roda como serviço do Windows e mantém os dados após reiniciar o computador.
+
+> **Atenção:** abra o sistema pelo endereço do frontend (porta 5500). Abrir o HTML direto no navegador ou usar o Live Server pula o encaminhamento da API e o login não funciona.
+
+### Observações sobre o backend
+
+- No clone do GitHub o JAR do backend não é armazenado, pois excede o limite de tamanho do GitHub. Nesse caso, `scripts/Rodar-Backend.ps1` compila e inicia o código com o Maven Wrapper (precisa de JDK 21 e acesso ao repositório Maven).
+- Se a porta 5500 estiver ocupada, defina `AGROSENSE_FRONT_PORT` no terminal antes de iniciar e use a porta exibida na janela do frontend.
 
 ## Telemetria de demonstração
 
-Para enviar leituras, instale o broker Eclipse Mosquitto e inicie um listener MQTT local em 127.0.0.1 na porta 1883. Com Node.js instalado, execute `npm install -g node-red` e depois `node-red`. Acesse http://localhost:1880, importe node-red/flows.json pelo menu Import e clique em Deploy. No simulador da frota, clique no botão de início. Confira o indicador conectado e a hora da última leitura no dashboard. Os fluxos utilizam os identificadores das máquinas de demonstração. Para usar somente cadastros e histórico, defina AGROSENSE_MQTT_ENABLED=false antes de iniciar.
+Para ver leituras chegando ao painel:
 
-## Arquivos e hospedagem
+1. Instale o **Eclipse Mosquitto** e inicie um listener local em `127.0.0.1`, porta `1883`.
+2. Instale e inicie o Node-RED:
+   ```bash
+   npm install -g node-red
+   node-red
+   ```
+3. Acesse <http://localhost:1880>, importe `node-red/flows.json` pelo menu **Import** e clique em **Deploy**.
+4. No simulador da frota, clique no botão de início.
+5. No dashboard, confira o indicador **conectado** e a hora da última leitura.
 
-`frontend` contém a interface e o proxy local. `backend` contém o código Java, o modelo ONNX e as migrações SQL. `banco` contém o esquema inicial, dados sintéticos e as dependências do configurador. `node-red` contém os fluxos de simulação. `scripts` reúne os atalhos para instalação, configuração e inicialização no Windows. `scripts/THIRD-PARTY-NOTICES.md` registra as bibliotecas de terceiros incluídas. As variáveis de ambiente estão descritas em `.env.example`; as senhas são fornecidas em tempo de execução.
+Os fluxos usam os identificadores das máquinas de demonstração. Para usar apenas cadastros e histórico, sem MQTT, defina `AGROSENSE_MQTT_ENABLED=false` antes de iniciar o backend.
 
-O pacote atende à execução local. Para hospedagem pública, sirva o frontend e os endpoints sob a mesma origem HTTPS, use um proxy reverso de produção, restrinja PostgreSQL e MQTT à rede privada e configure autenticação e TLS do broker. Configure cookie seguro, política de expiração das sessões, segredos do ambiente e backup com restauração testada. O servidor Node incluído valida hosts locais. Uma publicação pública requer configuração e validação no domínio escolhido.
+## Variáveis de ambiente
+
+Os scripts Windows já definem os valores locais. O arquivo `.env.example` serve apenas como referência e **não é carregado automaticamente**.
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `AGROSENSE_DB_URL` | `jdbc:postgresql://localhost:5432/agrosense` | URL JDBC do banco |
+| `AGROSENSE_DB_USER` | `agrosense` | Usuário do banco |
+| `AGROSENSE_DB_PASSWORD` | — | Senha do banco, solicitada ao iniciar o backend |
+| `AGROSENSE_FRONT_PORT` | `5500` | Porta do frontend |
+| `AGROSENSE_BACKEND_URL` | `http://127.0.0.1:8080` | Endereço do backend usado pelo proxy |
+| `AGROSENSE_FRONTEND_ORIGINS` | — | Origens permitidas pelo backend |
+| `AGROSENSE_MQTT_ENABLED` | `true` | Liga ou desliga o consumo de MQTT |
+| `AGROSENSE_MQTT_BROKER` | `tcp://127.0.0.1:1883` | Endereço do broker MQTT |
+| `AGROSENSE_MQTT_TOPIC` | `planta/maquina1/dados` | Tópico das leituras |
+| `AGROSENSE_COOKIE_SECURE` | `false` | Cookie de sessão apenas via HTTPS (use `true` em produção) |
+| `AGROSENSE_MODELO_PASTA` | `./modelo` | Pasta do modelo ONNX |
+
+## API
+
+Principais grupos de endpoints do backend. A maioria exige sessão autenticada. `GET /login`, `POST /login` e `GET /api/auth/csrf` podem ser acessados antes do login. As rotas `/api/admin/usuarios` exigem perfil `ADMIN`.
+
+| Grupo | Rotas | Descrição |
+| --- | --- | --- |
+| Autenticação | `/api/auth/csrf`, `/api/auth/me`, `/login`, `/logout` | Sessão e token CSRF |
+| Leituras | `/api/leituras`, `/api/leituras/historico`, `/api/leituras/resumo` | Telemetria e histórico |
+| Máquinas | `/api/maquinas`, `/api/categorias`, `/api/setores` | Cadastros e classificação |
+| Alertas | `/api/alertas` | Consulta e reconhecimento |
+| Ordens de serviço | `/api/ordens-servico` | Abertura, status e histórico |
+| Usuários | `/api/admin/usuarios` | Administração de usuários |
+
+## Modelo de previsão de falhas
+
+- **Algoritmo:** Random Forest, treinado em Python com a base AI4I 2020.
+- **Execução:** exportado para ONNX (`backend/modelo/agrosense_model.onnx`) e executado no backend via ONNX Runtime.
+- **Entrada:** 11 variáveis por leitura (tipo da máquina, temperaturas, velocidade de rotação, entre outras). A ordem exata está em `backend/modelo/modelo_info.json`.
+- **Saída:** classe prevista (`label`) e scores por classe (`probabilities`). O score de falha não é calibrado como probabilidade.
+- **Versão atual:** `agrosense-v4`.
+
+Aqui, "IA" significa modelo de aprendizado de máquina, não um chatbot.
+
+## Segurança
+
+- Senhas armazenadas com hash Argon2id e sessão por cookie `HttpOnly` com `SameSite=Lax`.
+- Proteção CSRF e limite de tentativas de login.
+- Backend escutando apenas em `127.0.0.1`.
+- Senhas nunca ficam em arquivos do repositório; são informadas em tempo de execução.
+
+## Banco de dados
+
+- `banco/01_schema.sql`, `02_ordens_servico.sql` e `03_dados_demo.sql`: esquema inicial, ordens de serviço e dados sintéticos.
+- `backend/sql/01` a `05`: migrações (permissões, fluxo de manutenção, prioridades, cadastro e categorias).
+
+### Usando o banco existente do notebook do projeto
+
+A base original chama-se `agrosense`. Para usá-la:
+
+1. Feche pelo terminal as instâncias anteriores do backend e do frontend.
+2. Abra `scripts/Iniciar-Banco-Atual.cmd` e digite a senha da conta de aplicação `agrosense`.
+
+O script `scripts/Atualizar-Banco-Existente.ps1` é destinado a instalações que já receberam as migrações 01 a 04: ele pede a senha do `postgres`, faz um backup local e aplica a migração 05 se necessário. A etapa de limpeza considera apenas máquinas inativas sem categoria e exclui as que possuem vínculos por chave estrangeira. Leia `banco/limpar-inativas.sql` antes de reutilizá-la em outra base e guarde os backups fora do material compartilhado.
+
+## Classificação de máquinas
+
+Em **Cadastro → Máquinas**, o administrador ou o gestor pode criar categorias e atribuir uma categoria a uma máquina existente. A mudança preserva o número da máquina, o histórico de leituras e as ordens de serviço. Os quatro modelos 3D acompanham suas categorias; categorias novas funcionam mesmo sem modelo 3D próprio.
+
+## Hospedagem pública
+
+O pacote foi pensado para execução local. Para publicar na internet:
+
+- sirva frontend e API sob a mesma origem HTTPS, com um proxy reverso de produção;
+- restrinja PostgreSQL e MQTT à rede privada e configure autenticação e TLS no broker;
+- ative cookie seguro (`AGROSENSE_COOKIE_SECURE=true`) e defina uma política de expiração de sessões;
+- mantenha segredos no ambiente e teste a restauração de backups.
+
+O servidor Node incluído valida apenas hosts locais; uma publicação pública exige configuração e validação no domínio escolhido.
+
+## Componentes de terceiros
+
+As bibliotecas e ferramentas de terceiros incluídas estão listadas em [`scripts/THIRD-PARTY-NOTICES.md`](scripts/THIRD-PARTY-NOTICES.md).
+
+## Autores
+
+Equipe do Projeto Integrador Interdisciplinar 2 — SENAI Ribeirão Preto: Paulo, Samara, Gustavo e Louize. Os perfis que contribuíram com o código estão na [página de contribuidores do GitHub](https://github.com/PauloRicardo00/AgroSense/graphs/contributors).
+
+Orientação: Prof. MSc. Gustavo Martins Nunes Avellar.

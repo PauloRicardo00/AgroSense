@@ -8,7 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes=OrdemController.class)
+@RestControllerAdvice(assignableTypes={OrdemController.class, TelemetriaOrdemController.class})
 public class OrdemErrosHandler {
     public record Erro(String codigo,String mensagem) { }
     @ExceptionHandler(OrdemErro.class)

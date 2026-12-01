@@ -57,7 +57,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/gestao/**").hasAnyRole("GESTOR", "ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/ordens-servico", "/api/ordens-servico/*", "/api/ordens-servico/*/historico").hasAnyRole("ADMIN", "GESTOR", "TECNICO", "OPERADOR")
+                .requestMatchers(HttpMethod.GET, "/api/ordens-servico", "/api/ordens-servico/*", "/api/ordens-servico/*/historico", "/api/ordens-servico/*/telemetria").hasAnyRole("ADMIN", "GESTOR", "TECNICO", "OPERADOR")
                 .requestMatchers(HttpMethod.GET, "/api/setores/*/tecnicos").hasAnyRole("ADMIN", "GESTOR")
                 .requestMatchers(HttpMethod.POST, "/api/ordens-servico").hasAnyRole("ADMIN","TECNICO","OPERADOR")
                 .requestMatchers(HttpMethod.PATCH, "/api/ordens-servico/*/status").hasAnyRole("GESTOR", "TECNICO")

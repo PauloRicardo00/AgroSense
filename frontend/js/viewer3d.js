@@ -43,6 +43,18 @@
     }
   };
 
+  // Points on the outer faces of the modeled component, in model coordinates.
+  const IMPLEMENT_SPOTS = {
+    semeadora: {
+      discos: [[1.06,.34,1.722], [1.06,.34,1.558]],
+      reservatorio: [[-.38,2.18,0]]
+    },
+    plantadeira: {
+      dosadores: [[.48,1.09,1.487], [.641,1.09,1.395]],
+      linhas: [[1.06,.68,1.185]]
+    }
+  };
+
   const VIEWS = {
     trator: { target: [0, 1.3, 0], radius: 9.5, theta: 0.75, phi: 1.2, shadow: 9 },
     colheitadeira: { target: [0.4, 1.7, 0], radius: 12.5, theta: 0.75, phi: 1.2, shadow: 12 },
@@ -381,6 +393,7 @@
     this.autoRotate = !!opts.autoRotate;
     this.inspecting = false;
     this.focusedAnchor = null;
+    this.focusedPoint = null;
     this.motionQuery = global.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion = this.motionQuery.matches;
     this._motionChange = e => { this.reducedMotion = e.matches; };
@@ -413,7 +426,7 @@
     this.theta = view.theta;
     this.phi = view.phi;
     this.radius = view.radius;
-    this.minR = view.radius * 0.45;
+    this.minR = view.radius * 0.32;
     this.maxR = view.radius * 1.5;
 
     const r = this.renderer;
@@ -449,7 +462,13 @@
 
     this.spotGroup = new THREE.Group();
     this.scene.add(this.spotGroup);
+    this.model.updateMatrixWorld(true);
     this.setIssues(opts.issues || []);
+    if (this.spots.length) {
+      const angle = this.visibleAngle(this.spots[0], this.target, this.radius, this.theta, this.phi);
+      this.theta = angle?.theta ?? this.theta;
+      this.phi = angle?.phi ?? this.phi;
+    }
 
     this._bind();
     this._resize();
@@ -472,6 +491,7 @@
     this._down = function (e) {
       self.inspecting = true;
       self.dragging = true;
+      self.focusedPoint = null;
       self.goal = null;
       self.lx = e.clientX;
       self.ly = e.clientY;
@@ -504,6 +524,7 @@
       else if (e.key === '-') self.radius=clamp(self.radius*1.1,self.minR,self.maxR);
       else return;
       e.preventDefault();
+      if (e.key.startsWith('Arrow')) self.focusedPoint = null;
       self.goal = null;
       self.inspecting = true;
       self.pauseUntil = performance.now() + 2500;
@@ -531,6 +552,50 @@
     this.camera.updateProjectionMatrix();
   };
 
+  const MARKER_DIAMETER = 16;
+  const MARKER_OUTLINE_FRACTION = 2 * (.145 + .035);
+
+  function createAlertMarkerTexture(THREE, {color, size = 128}) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d');
+    const hex = new THREE.Color(color).getHex();
+    const rgb = [hex >> 16 & 255, hex >> 8 & 255, hex & 255];
+    const hot = rgb.map(channel => Math.round(channel + (255 - channel) * .38));
+    const center = size / 2;
+    const coreRadius = size * .145;
+    const outlineRadius = coreRadius + Math.max(2, size * .035);
+    const haloRadius = size * .46;
+    const radial = (from, to) => context.createRadialGradient(center, center, from, center, center, to);
+
+    function circle(radius, fill) {
+      context.beginPath();
+      context.arc(center, center, radius, 0, Math.PI * 2);
+      context.fillStyle = fill;
+      context.fill();
+    }
+
+    const halo = radial(outlineRadius * .9, haloRadius);
+    for (const [stop, opacity] of [[0,.86],[.28,.48],[.55,.19],[.82,.045],[1,0]]) {
+      halo.addColorStop(stop, `rgba(${rgb.join(',')},${opacity})`);
+    }
+    circle(haloRadius, halo);
+    circle(outlineRadius, 'rgba(15,20,24,.88)');
+
+    const core = radial(0, coreRadius);
+    core.addColorStop(0, `rgb(${hot.join(',')})`);
+    core.addColorStop(.68, `rgb(${rgb.join(',')})`);
+    core.addColorStop(1, `rgb(${rgb.join(',')})`);
+    circle(coreRadius, core);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    if ('colorSpace' in texture && THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) texture.encoding = THREE.sRGBEncoding;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+  }
+
   MachineViewer.prototype.setIssues = function (issues) {
     if (this.failed) return;
     const sig = JSON.stringify(issues.map(({anchor, level, part, description}) => [anchor, level, part, description]));
@@ -538,8 +603,8 @@
     this.sig = sig;
 
     this.spots.forEach(function (s) {
-      s.core.geometry.dispose(); s.core.material.dispose();
-      s.halo.material.map.dispose(); s.halo.material.dispose();
+      s.marker.material.map.dispose();
+      s.marker.material.dispose();
       if (s.label.parentNode) s.label.parentNode.removeChild(s.label);
     });
     this.spotGroup.clear();
@@ -549,36 +614,15 @@
     issues.forEach(function (issue) {
       const a = self.anchors[issue.anchor];
       if (!a || issue.anchor === 'alertaGeral') return;
-      const core = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 16, 12),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, depthTest: true, depthWrite: false })
-      );
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 64;
-      const context = canvas.getContext('2d');
-      const glow = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-      glow.addColorStop(0, 'white');
-      glow.addColorStop(.28, 'white');
-      glow.addColorStop(.55, 'rgba(255,255,255,.45)');
-      glow.addColorStop(1, 'rgba(255,255,255,0)');
-      context.fillStyle = glow;
-      context.fillRect(0, 0, 64, 64);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(canvas), color: issue.level === 2 ? 0xff3838 : 0xffad20,
-        toneMapped: false, depthTest: true, depthWrite: false
+      const marker = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: createAlertMarkerTexture(THREE, {color: issue.level === 2 ? 0xef4444 : 0xf59e0b}),
+        transparent: true, toneMapped: false, depthTest: false, depthWrite: false
       }));
-      core.renderOrder = 10;
-      halo.renderOrder = 9;
-      const housing = self.model.userData.inspection?.[issue.anchor]?.getObjectByName(issue.anchor + '-housing');
-      if (housing) {
-        housing.getWorldPosition(core.position);
-        core.position.z += .30;
-      } else {
-        core.position.set(...a);
-      }
-      halo.position.copy(core.position);
-      self.spotGroup.add(halo);
-      self.spotGroup.add(core);
+      // The visibility ray is authoritative; the billboard must not sink into the mounting surface.
+      marker.renderOrder = 10;
+      const points = self.inspectionPoints(issue.anchor);
+      marker.position.copy(points[0]);
+      self.spotGroup.add(marker);
 
       const label = document.createElement('button');
       label.type='button';
@@ -592,15 +636,25 @@
       label.setAttribute('aria-label', issue.part + '. ' + description);
       self.el.appendChild(label);
 
-      self.spots.push({ core: core, halo: halo, label: label, level: issue.level });
+      self.spots.push({ marker, label, points, anchor: issue.anchor });
     });
+  };
+
+  MachineViewer.prototype.inspectionPoints = function (anchorKey) {
+    const housing = this.model.userData.inspection?.[anchorKey]?.getObjectByName(anchorKey + '-housing');
+    if (housing) {
+      return [[0,0,.306],[0,.207,0],[.276,0,.15],[-.276,0,.15],[0,0,-.306]]
+        .map(point => housing.localToWorld(new THREE.Vector3(...point)));
+    }
+    return (IMPLEMENT_SPOTS[this.type]?.[anchorKey] || [this.anchors[anchorKey]])
+      .map(point => this.model.localToWorld(new THREE.Vector3(...point)));
   };
 
   MachineViewer.prototype.focus = function (anchorKey) {
     if (this.failed) return;
     const a = this.anchors[anchorKey];
     if (!a) return;
-    if (anchorKey === 'alertaGeral' || anchorKey === this.focusedAnchor) {
+    if (anchorKey === 'alertaGeral') {
       this.setAutoRotate(false);
       if (this.onInspect) this.onInspect(anchorKey);
       this.resetView();
@@ -610,19 +664,31 @@
     this.focusedAnchor = anchorKey;
     this.autoRotate = false;
     if (this.onInspect) this.onInspect(anchorKey);
-    Object.entries(this.model.userData.inspection || {}).forEach(([key,group])=>group.traverse(o=>{if(o.material && o.material.emissive) {o.material.emissive.setHex(key===anchorKey?0x789783:0x000000);o.material.emissiveIntensity=key===anchorKey?.35:0;}}));
-    const dx = a[0] - this.view.target[0];
-    const dz = a[2] - this.view.target[2];
-    this.goal = {
-      theta: Math.atan2(dz, dx) + 0.5,
-      phi: 1.05,
-      radius: this.view.radius * 0.62,
-      target: new THREE.Vector3(
-        this.view.target[0] + dx * 0.5,
-        this.view.target[1] + (a[1] - this.view.target[1]) * 0.5,
-        this.view.target[2] + dz * 0.5
-      )
-    };
+    Object.entries(this.model.userData.inspection || {}).forEach(([key,group])=>group.traverse(o=>{if(o.material && o.material.emissive) {o.material.emissive.setHex(key===anchorKey?0x789783:0x000000);o.material.emissiveIntensity=key===anchorKey?.12:0;}}));
+    const spot = this.spots.find(item => item.anchor === anchorKey);
+    const points = spot?.points || this.inspectionPoints(anchorKey);
+    const ray = new THREE.Raycaster();
+    const direction = new THREE.Vector3();
+    const currentPoint = spot?.marker.visible
+      ? spot.marker.position.clone()
+      : this.visibleSpot({points}, this.camera.position, ray, direction);
+    let target = currentPoint || points[0];
+    const offset = this.camera.position.clone().sub(target);
+    const theta = Math.atan2(offset.z, offset.x);
+    const phi = Math.atan2(Math.hypot(offset.x, offset.z), offset.y);
+    const radius = Math.max(2.4, this.view.radius * .34);
+    let angle = {theta, phi};
+    if (!currentPoint) {
+      for (const point of points) {
+        const exposedAngle = this.visibleAngle({points:[point]}, point, radius, theta, phi);
+        if (!exposedAngle) continue;
+        target = point;
+        angle = exposedAngle;
+        break;
+      }
+    }
+    this.focusedPoint = target.clone();
+    this.goal = {...angle, radius, target};
     this.pauseUntil = performance.now() + 6000;
   };
 
@@ -631,18 +697,19 @@
     const v = this.view;
     this.inspecting = false;
     this.focusedAnchor = null;
+    this.focusedPoint = null;
     Object.values(this.model.userData.inspection || {}).forEach(group=>group.traverse(o=>{if(o.material?.emissive)o.material.emissive.setHex(0x000000);}));
-    this.goal = {
-      theta: v.theta,
-      phi: v.phi,
-      radius: v.radius,
-      target: new THREE.Vector3(v.target[0], v.target[1], v.target[2])
-    };
+    const target = new THREE.Vector3(...v.target);
+    const angle = this.spots.length && this.visibleAngle(this.spots[0], target, v.radius, v.theta, v.phi);
+    this.goal = {theta:angle?.theta ?? v.theta, phi:angle?.phi ?? v.phi, radius:v.radius, target};
   };
 
   MachineViewer.prototype.setAutoRotate = function (on) {
     this.autoRotate = !!on;
-    if (on) this.inspecting = false;
+    if (on) {
+      this.inspecting = false;
+      this.focusedPoint = null;
+    }
   };
 
   MachineViewer.prototype._loop = function (now) {
@@ -662,6 +729,10 @@
       if (Math.abs(wrap(g.theta - this.theta)) < 0.003 &&
           Math.abs(g.phi - this.phi) < 0.003 &&
           Math.abs(g.radius - this.radius) < 0.02) {
+        this.theta = g.theta;
+        this.phi = g.phi;
+        this.radius = g.radius;
+        this.target.copy(g.target);
         this.goal = null;
       }
     } else if (this.autoRotate && !this.inspecting && !this.reducedMotion && !this.dragging && now > this.pauseUntil) {
@@ -676,21 +747,33 @@
     );
     this.camera.lookAt(this.target);
 
-    this._animateSpots(now / 1000);
-    this.renderer.render(this.scene, this.camera);
+    this.camera.updateMatrixWorld();
     this._placeLabels();
+    this.renderer.render(this.scene, this.camera);
   };
 
-  MachineViewer.prototype._animateSpots = function (t) {
-    const size = this.radius / this.view.radius;
-    const reduced = this.reducedMotion;
-    this.spots.forEach(function (s) {
-      const speed = s.level === 2 ? 1.4 : 0.8;
-      const p = reduced ? 0 : (Math.sin(t * speed * 2) + 1) / 2;
-      s.core.scale.setScalar(size);
-      s.halo.scale.setScalar(size * (.62 + p * .18));
-      s.halo.material.opacity = .95 - p * .2;
+  MachineViewer.prototype.visibleSpot = function (spot, origin, ray, direction) {
+    return spot.points.find(point => {
+      direction.copy(point).sub(origin);
+      ray.far = Math.max(0, direction.length() - .006);
+      ray.set(origin, direction.normalize());
+      return !ray.intersectObject(this.model, true).length;
     });
+  };
+
+  MachineViewer.prototype.visibleAngle = function (spot, target, radius, theta, phi) {
+    const ray = new THREE.Raycaster();
+    const direction = new THREE.Vector3();
+    const origin = new THREE.Vector3();
+    for (const offset of [0,.36,-.36,.72,-.72,1.18,-1.18,Math.PI/2,-Math.PI/2,Math.PI]) {
+      const heading = theta + offset;
+      for (const tilt of [phi,.95,1.35,1.52]) {
+        const horizontal = radius * Math.sin(tilt);
+        origin.set(horizontal * Math.cos(heading), radius * Math.cos(tilt), horizontal * Math.sin(heading)).add(target);
+        if (this.visibleSpot(spot, origin, ray, direction)) return {theta:heading, phi:tilt};
+      }
+    }
+    return null;
   };
 
   MachineViewer.prototype._placeLabels = function () {
@@ -701,20 +784,25 @@
     const occupied = [];
     const ray = new THREE.Raycaster();
     const direction = new THREE.Vector3();
-    const model = this.model;
-    this.spots.forEach(function (s) {
-      direction.copy(s.core.position).sub(camera.position);
-      ray.set(camera.position, direction.clone().normalize());
-      ray.far = Math.max(0, direction.length() - .10);
-      if (ray.intersectObject(model, true).length) {
+    this.spots.forEach(s => {
+      const focused = this.focusedPoint && s.anchor === this.focusedAnchor;
+      const visiblePoint = this.visibleSpot(focused ? {points:[this.focusedPoint]} : s, camera.position, ray, direction);
+      s.marker.visible = false;
+      if (!visiblePoint) {
         s.label.style.display = 'none';
         return;
       }
-      v.copy(s.core.position).project(camera);
+      v.copy(visiblePoint).project(camera);
       if (v.z > 1 || v.z < -1 || Math.abs(v.x)>1 || Math.abs(v.y)>1) {
         s.label.style.display = 'none';
         return;
       }
+      const depth = -v.copy(visiblePoint).applyMatrix4(camera.matrixWorldInverse).z;
+      const worldUnitsPerPixel = 2 * depth * Math.tan(camera.fov * Math.PI / 360) / (camera.zoom * h);
+      s.marker.position.copy(visiblePoint);
+      s.marker.scale.setScalar(worldUnitsPerPixel * MARKER_DIAMETER / MARKER_OUTLINE_FRACTION);
+      s.marker.visible = true;
+      v.copy(visiblePoint).project(camera);
       s.label.style.display = '';
       const width = s.label.offsetWidth;
       const height = s.label.offsetHeight;

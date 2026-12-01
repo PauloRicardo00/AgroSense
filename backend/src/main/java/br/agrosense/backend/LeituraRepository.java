@@ -13,4 +13,6 @@ public interface LeituraRepository extends JpaRepository<Leitura, Long> {
     List<Leitura> findTop50ByOrderByRecebidaEmDesc();
 
     Optional<Leitura> findFirstByMachineIdOrderByRecebidaEmDesc(String machineId);
+    Optional<Leitura> findFirstByMachineIdAndTimestampIsNotNullOrderByTimestampDescRecebidaEmDescIdDesc(String machineId);
+    Optional<Leitura> findFirstByMachineIdOrderByRecebidaEmDescIdDesc(String machineId);
 }

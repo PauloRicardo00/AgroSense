@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="css/updates.css">
   <link rel="stylesheet" href="css/design-system.css">
   <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/order-telemetry.css">
+  <link rel="stylesheet" href="css/work-refinements.css">
 </head>
 <body>
   <section id="app-startup" class="app-startup panel" aria-labelledby="app-startup-title" hidden>
@@ -68,7 +70,7 @@
       </div>
       <header class="topbar" :class="{ 'home-topbar': activeMenu === 'Início' }">
         <div v-if="activeMenu === 'Máquinas' && currentMachine">
-          <button type="button" class="back-link" @click="backToList"><span aria-hidden="true">‹</span> Máquinas</button>
+          <button type="button" class="back-link" @click="backToList(true)"><span aria-hidden="true">‹</span> Máquinas</button>
           <h1>{{ currentMachine.id }} - {{ currentMachine.name }}</h1>
           <p class="subtitle detail-sub">
             <span>{{ currentMachine.setor }}</span>
@@ -174,6 +176,7 @@
           <div class="kpi kpi-fleet">
             <span class="kpi-label">Máquinas</span>
             <b v-number-pop="counts.total">{{ counts.total }}</b>
+            <span class="fleet-regions">em {{ sectorRows.length }} {{ sectorRows.length === 1 ? "setor" : "setores" }}</span>
             <dl class="kpi-split"><div v-for="x in fleetSplit" :key="x.label"><dd>{{ x.value }}</dd><dt>{{ x.label }}</dt></div></dl>
           </div>
           <div class="kpi kpi-ok">
@@ -430,13 +433,14 @@
       <div v-else-if="activeMenu === 'Cadastro'" class="cadastro-view">
         <section class="toolbar">
           <div class="tabs">
-            <button :class="{ selected: cadTab === 'Máquina' }" @click="cadTab = 'Máquina'">Máquinas</button>
-            <button :class="{ selected: cadTab === 'Setor' }" @click="cadTab = 'Setor'">Setores</button>
+            <button :class="{ selected: cadTab === 'Máquina' }" @click="changeCadastro('Máquina')">Máquinas</button>
+            <button :class="{ selected: cadTab === 'Setor' }" @click="changeCadastro('Setor')">Setores</button>
+            <button v-if="currentUser.perfisAtribuiveis.length" :class="{ selected: cadTab === 'Usuários' }" @click="changeCadastro('Usuários')">Usuários</button>
           </div>
         </section>
 
         <div v-if="cadTab === 'Máquina'" class="cad-grid">
-          <form class="panel form-panel" @submit.prevent="addMachine" novalidate>
+          <form class="panel form-panel" @submit.prevent="addMachine($event.target)" novalidate>
             <h2>Nova máquina</h2>
             <div class="form-grid">
               <label class="field">
@@ -491,7 +495,7 @@
           </form>
 
           <section class="panel">
-            <form v-if="['admin','gestor'].includes(currentUser.perfil)" @submit.prevent="adicionarCategoria" class="form-grid">
+            <form v-if="['admin','gestor'].includes(currentUser.perfil)" @submit.prevent="adicionarCategoria($event.target)" class="form-grid">
               <label class="field"><span>Nova categoria</span><input v-model.trim="novaCategoria" required maxlength="80"></label>
               <button class="btn ghost" type="submit">Adicionar categoria</button>
             </form>
@@ -511,8 +515,8 @@
           </section>
         </div>
 
-        <div v-else class="cad-grid">
-          <form class="panel form-panel" @submit.prevent="addSector" novalidate>
+        <div v-else-if="cadTab === 'Setor'" class="cad-grid">
+          <form class="panel form-panel" @submit.prevent="addSector($event.target)" novalidate>
             <h2>Novo setor</h2>
             <div class="form-grid one">
               <label class="field">
@@ -550,7 +554,8 @@
           </section>
         </div>
 
-        <p class="restore"><button type="button" class="link-btn" @click="restoreExamples">Atualizar cadastros</button></p>
+        <cadastro-usuarios ref="userCadastro" v-else-if="currentUser.perfisAtribuiveis.length" :perfis="currentUser.perfisAtribuiveis"></cadastro-usuarios>
+        <p v-if="cadTab !== 'Usuários'" class="restore"><button type="button" class="link-btn" @click="restoreExamples">Atualizar cadastros</button></p>
       </div>
 
       <div v-else-if="activeMenu === 'Configurações'" class="settings-view">
@@ -724,7 +729,7 @@
           <p role="alert">Não foi possível atualizar as ordens de serviço. {{ ordersError }}</p>
           <button type="button" class="btn ghost" :disabled="manualRefreshing" @click="refreshFromButton">Tentar atualizar ordens</button>
         </div>
-        <p v-else-if="ordersLoaded && !visibleOrders.length" class="empty-state">{{ orders.length ? 'Nenhuma OS corresponde aos filtros.' : 'Nenhuma ordem de serviço registrada.' }}</p>
+        <div v-else-if="ordersLoaded && !visibleOrders.length" class="empty-state" role="status"><p>{{ orders.length ? 'Nenhuma OS corresponde aos filtros.' : 'Nenhuma ordem de serviço registrada.' }}</p><button v-if="orders.length" class="btn ghost" type="button" @click="queueFilter = {priority:'',status:'',machineId:'',sector:'',technicianId:''}">Limpar filtros da fila</button></div>
         <p v-if="claimError" class="form-msg err" role="alert">{{ claimError }}</p>
         <p v-if="!ordersLoaded && !ordersError" role="status">Carregando ordens…</p>
         <section v-for="group in orderGroups.filter(g => g.rows.length || g.title === 'Minhas ordens' || g.title === 'Disponíveis')" :key="group.title" class="os-queue-group">
@@ -749,15 +754,15 @@
         </section>
         </template>
         <template v-if="orderView === 'detail'">
-          <h2 ref="orderDetailHeading" tabindex="-1">{{ orderDetail?.id || 'Detalhe da ordem' }}</h2>
+          <h2 v-if="!orderDetail" ref="orderDetailHeading" tabindex="-1">Detalhe da ordem</h2>
           <div v-if="detailError" class="form-msg err"><p role="alert">{{ detailError }}</p><button class="btn ghost" @click="openOrderDetail(detailId)">Tentar novamente</button></div>
           <p v-else-if="!orderDetail" role="status">Carregando detalhe…</p>
           <article v-for="order in orderDetail ? [orderDetail] : []" :key="order.apiId" class="panel order-card os-item">
           <header class="os-summary os-detail-header">
             <div class="os-identity">
-              <strong>{{ order.machineId }} · {{ order.machineName }}</strong>
-              <small>{{ order.sector }}</small>
-              <small>Técnico responsável: {{ order.technician || 'Aguardando atribuição' }}</small>
+              <h2 id="os-detail-heading" tabindex="-1">{{ order.id }} · {{ order.heading }}</h2>
+              <small>{{ order.machineName || order.machineId }} · {{ order.sector }}<template v-if="order.impact"> · {{ order.impact }}</template></small>
+              <small>{{ order.createdBy }} · {{ fmtDateTime(order.createdAt) }}<template v-if="order.technician"> · Técnico: {{ order.technician }}</template></small>
             </div>
             <div class="os-badges">
               <strong v-if="order.priority" class="os-priority" :class="order.priority">Prioridade {{ priorities[order.priority] }}</strong>
@@ -768,10 +773,7 @@
           <section class="os-section">
             <h3>Solicitação</h3>
             <dl class="os-facts">
-              <div><dt>Solicitante</dt><dd>{{ order.createdBy }}</dd></div>
-              <div><dt>Abertura</dt><dd>{{ fmtDateTime(order.createdAt) }}</dd></div>
               <div v-if="order.system"><dt>Sistema afetado</dt><dd>{{ order.system }}</dd></div>
-              <div v-if="order.impact"><dt>Impacto na operação</dt><dd>{{ order.impact }}</dd></div>
               <div><dt>Condição na abertura</dt><dd>{{ order.condition }}<span v-if="order.issues"> · {{ order.issues }}</span></dd></div>
               <div v-if="!order.priority"><dt>Prioridade</dt><dd>{{ order.historicalPriority ? order.historicalPriority + ' (histórica)' : 'Ainda não definida' }}</dd></div>
             </dl>
@@ -780,24 +782,32 @@
               <p v-if="order.symptoms"><b>Sintomas</b><br>{{ order.symptoms }}</p>
             </div>
           </section>
-          <details class="os-section os-disclosure" v-if="currentUser.perfil === 'gestor'" class="os-section os-disclosure">
-            <summary>Telemetria da máquina</summary>
-            <div class="os-reading-grid">
-              <section>
-                <h4>Leitura na abertura</h4>
-                <small>{{ order.openingReading ? fmtDateTime(order.openingReading.recebidaEm) : 'Sem leitura registrada' }}</small>
-                <dl v-if="order.openingReading" class="os-sensor-list"><div v-for="r in sensorRows(order.openingReading)" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }} {{ r.unit }}</dd></div></dl>
-                <p v-for="line in order.openingRanges" :key="line">{{ line }}</p>
-              </section>
-              <section v-if="machinesById[order.machineId]">
-                <h4>Última leitura recebida</h4>
-                <small>{{ machinesById[order.machineId].reception }}<span v-if="machinesById[order.machineId].reading"> · {{ fmtDateTime(machinesById[order.machineId].reading.recebidaEm) }}</span></small>
-                <dl v-if="machinesById[order.machineId].reading" class="os-sensor-list"><div v-for="r in sensorRows(machinesById[order.machineId].reading)" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }} {{ r.unit }}</dd></div></dl>
-                <p v-if="machinesById[order.machineId].rangeLabel">{{ machinesById[order.machineId].rangeLabel }}</p>
-                <p v-for="line in machinesById[order.machineId].rangeDetails" :key="line">{{ line }}</p>
-              </section>
-            </div>
-          </details>
+          <order-telemetry :order="order">
+            <template #decision>
+            <section v-if="currentUser.perfil === 'gestor' && order.status === 'Aguardando autorização'" :key="order.version" class="os-section os-decision">
+              <form class="os-record os-action" @submit.prevent="updateOrder(order,'approve',$event.target)">
+            <fieldset class="os-priority-field">
+                <legend>Definir prioridade e autorizar</legend>
+                <div class="os-priority-options">
+                  <label v-for="(label,key) in priorities" :key="key" :class="key">
+                    <input type="radio" name="priority" :value="key" required>
+                    <span>{{ label }}<small>{{ {BAIXA:'Pode ser programada', MEDIA:'Siga a fila de manutenção', ALTA:'Priorize o atendimento', CRITICA:'Atendimento urgente'}[key] }}</small></span>
+                  </label>
+                </div>
+              </fieldset>
+                <label>Observação da autorização (opcional)<textarea name="note" maxlength="2000" rows="2"></textarea></label>
+                <button :disabled="orderBusy" type="submit" class="btn primary">Autorizar atendimento</button>
+              </form>
+              <details class="os-disclosure os-refuse">
+                <summary>Recusar solicitação</summary>
+                <form class="os-record os-action" @submit.prevent="updateOrder(order,'return',$event.target)">
+                  <label>Motivo da recusa<textarea name="note" required maxlength="2000" rows="2"></textarea></label>
+                  <button :disabled="orderBusy" type="submit" class="btn ghost">Confirmar recusa</button>
+                </form>
+              </details>
+            </section>
+            </template>
+          </order-telemetry>
           <section v-if="order.warning || order.managerNote" class="os-section os-notes">
             <p v-if="order.warning"><b>Reavaliação solicitada pelo técnico</b><br>{{ order.warning }}</p>
             <p v-if="order.managerNote"><b>Parecer do gestor</b><br>{{ order.managerNote }}</p>
@@ -810,14 +820,6 @@
             <p><b>Serviço realizado</b><br>{{ order.resolution }}</p>
             <p v-if="order.validation"><b>Teste de verificação</b><br>{{ order.validation }}</p>
           </div>
-          <details class="os-section os-disclosure" @toggle="loadOrderHistory(order, $event)"><summary>Histórico da OS</summary>
-            <p v-if="order.historyLoading" role="status">Carregando histórico…</p>
-            <div v-if="order.historyError" class="form-msg err">
-              <p role="alert">Não foi possível consultar o histórico. {{ order.historyError }}</p>
-              <button type="button" class="btn ghost" @click="readOrderHistory(order)">Tentar carregar histórico</button>
-            </div>
-            <ol v-if="order.history"><li v-for="(entry, i) in order.history" :key="i"><strong>{{ entry.event }}</strong><small>{{ entry.by }}{{ entry.role ? ' · ' + entry.role : '' }} · {{ fmtDateTime(entry.at) }}</small><p v-if="entry.note">{{ entry.note }}</p></li></ol>
-          </details>
           <button v-if="currentUser.perfil === 'tecnico' && order.status === 'Autorizada'" :disabled="orderBusy || !order.priority" class="btn primary" type="button" @click="updateOrder(order, 'start')">{{ claimingId === order.apiId ? 'Assumindo…' : 'Assumir OS' }}</button>
           <form :key="order.version + '-parecer'" v-if="currentUser.perfil === 'tecnico' && order.status === 'Em andamento' && order.technicianId === currentUser.id" class="os-record os-action" @submit.prevent="updateOrder(order, 'submit', $event.target)">
             <h3>Registrar parecer técnico</h3>
@@ -850,20 +852,19 @@
               <button type="submit" class="btn primary" :disabled="orderBusy">Registrar prioridade</button>
             </form>
           </details>
-          <form class="os-section os-record os-action" :key="order.version + '-decisao'" v-if="currentUser.perfil === 'gestor' && ['Aguardando autorização', 'Aguardando encerramento'].includes(order.status)" @submit.prevent="updateOrder(order, $event.submitter?.value || 'approve', $event.target)">
-            <fieldset class="os-priority-field" v-if="order.status === 'Aguardando autorização'">
-                <legend>Prioridade para autorizar</legend>
-                <div class="os-priority-options">
-                  <label v-for="(label,key) in priorities" :key="key" :class="key">
-                    <input type="radio" name="priority" :value="key">
-                    <span>{{ label }}</span>
-                  </label>
-                </div>
-              </fieldset>
-            <label>Parecer do gestor<textarea name="note" maxlength="2000" rows="2" placeholder="Informe o motivo se recusar ou devolver para ajuste."></textarea></label>
-            <div class="os-footer"><button :disabled="orderBusy" type="submit" value="approve" class="btn primary">{{ order.status === 'Aguardando autorização' ? 'Autorizar atendimento' : 'Aprovar encerramento' }}</button>
-              <button :disabled="orderBusy" type="submit" value="return" class="btn ghost">{{ order.status === 'Aguardando autorização' ? 'Recusar solicitação' : 'Devolver para ajuste' }}</button></div>
+          <form class="os-section os-record os-action" :key="order.version + '-decisao'" v-if="currentUser.perfil === 'gestor' && order.status === 'Aguardando encerramento'" @submit.prevent="updateOrder(order, $event.submitter?.value || 'approve', $event.target)">
+            <label>Parecer do gestor<textarea name="note" maxlength="2000" rows="2" placeholder="Informe o motivo se devolver para ajuste."></textarea></label>
+            <div class="os-footer"><button :disabled="orderBusy" type="submit" value="approve" class="btn primary">Aprovar encerramento</button>
+              <button :disabled="orderBusy" type="submit" value="return" class="btn ghost">Devolver para ajuste</button></div>
           </form>
+          <details class="os-section os-disclosure" @toggle="loadOrderHistory(order, $event)"><summary>Histórico da OS<span v-if="order.history"> · {{ order.history.length }} {{ order.history.length === 1 ? 'evento' : 'eventos' }}</span></summary>
+            <p v-if="order.historyLoading" role="status">Carregando histórico…</p>
+            <div v-if="order.historyError" class="form-msg err">
+              <p role="alert">Não foi possível consultar o histórico. {{ order.historyError }}</p>
+              <button type="button" class="btn ghost" @click="readOrderHistory(order)">Tentar carregar histórico</button>
+            </div>
+            <ol v-if="order.history"><li v-for="(entry, i) in order.history" :key="i"><div class="os-event"><time :datetime="entry.at">{{ fmtDateTime(entry.at) }}</time><strong>{{ entry.event }}</strong><span>{{ entry.by }}<template v-if="entry.role && entry.role !== entry.by"> · {{ entry.role }}</template></span></div><details v-if="entry.note" class="os-event-note"><summary>Detalhes do registro</summary><p>{{ entry.note }}</p></details></li></ol>
+          </details>
           </div>
           </article>
         </template>
@@ -1020,6 +1021,114 @@
     </div>
   </div>
 
+  <template id="order-telemetry">
+    <div class="os-telemetry-flow">
+      <section class="os-section ot-summary" aria-label="Resumo da telemetria">
+        <p v-if="snapshotError" role="alert">{{ snapshotError }} <span v-if="snapshot">Exibindo os últimos dados disponíveis.</span></p>
+        <p v-else-if="!snapshot" role="status">Consultando as leituras da máquina…</p>
+        <template v-if="snapshot">
+          <p v-if="sourceMachine.receptionStatus === 'INATIVA'" class="ot-warning">Máquina ou setor inativo.</p>
+          <p v-else-if="!displayed" class="ot-warning">Sem comunicação de telemetria. Nenhuma leitura disponível.</p>
+          <p v-else-if="stale" class="ot-warning">Leitura desatualizada. A condição atual da máquina não pode ser confirmada.</p>
+          <p v-if="noNew">Nenhuma leitura nova desde a abertura.</p>
+          <ul v-if="primaryRows.length" class="ot-summary-list">
+            <li v-for="row in primaryRows" :key="row.key">
+              <strong>{{ row.label }}</strong> · {{ row.readings[1].status === 'missing' ? 'Sem leitura' : measurement(row.latest,row.unit) }}
+              <span :class="'ot-reading ' + row.readings[1].status">{{ classification(row.readings[1],row.unit) }}</span>
+              <span v-if="row.readings[0].status === 'critical' && row.readings[1].status !== 'critical'" class="ot-reading critical">Crítico na leitura de abertura</span>
+              <span v-if="row.range"> · Faixa normal: {{ normalRange(row.range,row.unit) }}</span>
+            </li>
+          </ul>
+          <p v-else-if="displayed">{{ rankedRows.some(row => row.readings[1].status === "normal") ? "Nenhum desvio identificado nos sensores avaliados." : "Faixa operacional não cadastrada para as medições disponíveis." }}</p>
+        </template>
+      </section>
+      <slot name="decision"></slot>
+      <details class="os-section os-disclosure order-telemetry">
+        <summary>Telemetria da máquina</summary>
+        <div class="ot-toolbar">
+          <p role="status">{{ snapshotLoading ? 'Atualizando leituras…' : refreshMessage }}</p>
+          <button type="button" class="btn ghost" :disabled="snapshotLoading" @click="loadSnapshot(true)">Atualizar leituras</button>
+        </div>
+        <template v-if="snapshot">
+          <div class="ot-dates">
+            <span v-if="comparison">Medição usada na abertura <b>{{ date(timeOf(reference)) }}</b></span>
+            <span v-if="displayed">Última medição disponível <b>{{ date(timeOf(displayed)) }}</b></span>
+            <span v-if="openingAge">Idade da medição na abertura <b>{{ openingAge }}</b></span>
+            <span v-else-if="!reference">Sem leitura de referência na abertura</span>
+          </div>
+          <p v-if="!displayed && !rankedRows.some(row => row.range || row.beforeRange)" class="ot-empty">Ainda não há leituras nem limites cadastrados para esta máquina.</p>
+          <template v-else>
+            <component :is="group.secondary ? 'details' : 'div'" v-for="group in [{rows:primaryRows,secondary:false},{rows:secondaryRows,secondary:true}]" v-show="group.rows.length" :key="group.secondary" class="ot-list">
+              <summary v-if="group.secondary">{{ group.rows.length === 1 ? 'Outra medição' : 'Outras ' + group.rows.length + ' medições' }}</summary>
+              <p v-if="group.secondary && missingRanges > 1" class="ot-note">Faixa operacional não cadastrada para {{ missingRanges }} sensores desta seção.</p>
+              <section v-for="row in group.rows" :key="row.key" class="ot-entry" :class="{'ot-single':!comparison}">
+                <div class="ot-sensor"><h3>{{ row.label }}</h3>
+                  <span v-if="row.related">Relacionado à solicitação</span>
+                  <span v-if="row.range">Faixa normal: {{ normalRange(row.range,row.unit) }}</span>
+                  <span v-else-if="!group.secondary || missingRanges <= 1">Faixa operacional não cadastrada.</span>
+                  <details v-if="row.range || row.changed" class="ot-limits"><summary>Limites operacionais</summary>
+                    <div v-if="row.range">Atenção fora da faixa normal. Limites críticos: {{ criticalLimits(row.range,row.unit) || 'Não cadastrados' }}.</div>
+                    <div v-if="row.changed">Na abertura: {{ normalRange(row.beforeRange,row.unit) }}<template v-if="criticalLimits(row.beforeRange,row.unit)"> · Crítico {{ criticalLimits(row.beforeRange,row.unit) }}</template></div>
+                  </details>
+                </div>
+                <div v-for="(reading,i) in comparison ? row.readings : [row.readings[1]]" :key="reading.label" class="ot-reading" :class="reading.status">
+                  <span>{{ comparison && !i ? 'Na abertura' : 'Última medição' }}</span>
+                  <b>{{ reading.status === 'missing' ? 'Sem leitura' : measurement(reading.value,row.unit) }}</b>
+                  <span v-if="classification(reading,row.unit)">{{ classification(reading,row.unit) }}</span>
+                  <span v-else-if="comparison && !i && reading.status === 'unknown' && row.changed">Sem faixa na abertura</span>
+                </div>
+                <div v-if="comparison" class="ot-delta"><span>{{ row.trend || 'Sem comparação' }}</span><b v-if="row.trend">{{ row.delta }}<template v-if="row.percent"> · {{ row.percent }}</template></b></div>
+              </section>
+            </component>
+          </template>
+        </template>
+      </details>
+    </div>
+  </template>
+  <template id="cadastro-usuarios">
+    <div class="cad-grid">
+      <section class="panel">
+        <h2>Usuários cadastrados</h2>
+        <button v-if="!formulario" ref="adicionar" type="button" class="btn primary" @click="abrir">Adicionar usuário</button>
+        <p v-if="confirmacao" class="form-msg ok" role="status">{{ confirmacao }}</p>
+        <p v-if="erroLista" class="form-msg err" role="alert">{{ erroLista }}
+          <button class="link-btn" type="button" @click="listar(pagina)">Atualizar lista</button>
+        </p>
+        <p v-if="carregando" role="status">Carregando usuários…</p>
+        <p v-else-if="!usuarios.length && !erroLista" class="no-issue">Nenhum usuário para este perfil de acesso.</p>
+        <ul class="cad-list">
+          <li v-for="u in usuarios" :key="u.id">
+            <span class="cad-main"><b>{{ u.nome }}</b><small>{{ u.email }}</small></span>
+            <span>{{ rotulo(u.perfil) }} · {{ u.ativo ? 'Ativo' : 'Inativo' }}</span>
+          </li>
+        </ul>
+        <nav v-if="pagina || temProxima" aria-label="Páginas de usuários" class="form-actions">
+          <button type="button" class="btn ghost" :disabled="!pagina || carregando || salvando" @click="listar(pagina - 1)">Anterior</button>
+          <span>Página {{ pagina + 1 }}</span>
+          <button type="button" class="btn ghost" :disabled="!temProxima || carregando || salvando" @click="listar(pagina + 1)">Próxima</button>
+        </nav>
+      </section>
+      <form v-if="formulario" class="panel form-panel" @submit.prevent="salvar">
+        <h2>Adicionar usuário</h2>
+        <fieldset class="form-grid one" :disabled="salvando">
+          <label class="field"><span>Nome</span><input ref="nome" v-model.trim="formulario.nome" autocomplete="name" required maxlength="120"></label>
+          <label class="field"><span>E-mail</span><input v-model.trim="formulario.email" type="email" autocomplete="email" required maxlength="160"></label>
+          <label class="field"><span>Perfil</span>
+            <select v-model="formulario.perfil" required>
+              <option disabled value="">Selecione um perfil</option>
+              <option v-for="p in perfis" :key="p" :value="p">{{ rotulo(p) }}</option>
+            </select>
+          </label>
+          <label class="field"><span>Senha</span><input v-model="formulario.senha" type="password" required minlength="15" maxlength="128" autocomplete="new-password"><small>Use de 15 a 128 caracteres.</small></label>
+        </fieldset>
+        <p v-if="erro" class="form-msg err" role="alert">{{ erro }}</p>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" :disabled="salvando">{{ salvando ? 'Salvando…' : 'Salvar usuário' }}</button>
+          <button type="button" class="btn ghost" :disabled="salvando" @click="fechar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </template>
   <script src="vendor/vue.global.prod.js"></script>
   <script src="vendor/three.min.js"></script>
   <script src="js/machines.js"></script>
@@ -1029,10 +1138,13 @@
   <script src="js/charts.js"></script>
   <script src="js/chart-theme.js"></script>
   <script src="js/select.js"></script>
+  <script src="js/cadastro-usuarios.js"></script>
   <script src="js/machines-api.js"></script>
   <script src="js/alerts-api.js"></script>
   <script src="js/orders-api.js"></script>
   <script src="js/operacao.js"></script>
+  <script src="js/order-telemetry.js"></script>
+  <script src="js/draft-guard.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@ public class HistoricoController {
         var de = inicio(periodo,fim);
         var ate = Timestamp.from(fim);
         long total = jdbc.queryForObject("SELECT count(*)" + filtro, Long.class, maquina,de,ate);
-        var linhas = jdbc.queryForList("SELECT id, recebida_em, process_temperature-273.15 AS temp, rotational_speed AS rpm, torque, falha " +
+        var linhas = jdbc.queryForList("SELECT id, recebida_em, air_temperature-273.15 AS ar_c, process_temperature-273.15 AS temp, rotational_speed AS rpm, torque, tool_wear AS desgaste, falha " +
             filtro + " ORDER BY recebida_em DESC,id DESC LIMIT 20 OFFSET ?",maquina,de,ate,(pagina-1L)*20);
         return new Pagina(total,linhas);
     }

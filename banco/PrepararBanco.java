@@ -8,7 +8,7 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 public final class PrepararBanco {
     private static final String DB = "agrosense_demo";
     private static final String USER = "agrosense_demo_app";
-    private static final String MAIL = "admin@agrosense.test";
+    private static final String MAIL = "gestor@agrosense.test";
 
     public static void main(String[] args) throws Exception {
         try {
@@ -30,6 +30,12 @@ public final class PrepararBanco {
             throw new IllegalArgumentException("Use de 15 a 128 caracteres na senha do banco da aplicacao.");
         if (dbPassword.equals(webPassword) || pgPassword.equals(dbPassword) || pgPassword.equals(webPassword))
             throw new IllegalArgumentException("Use senhas diferentes para as tres contas.");
+        String[] sitePasswords = {webPassword, env("DEMO_TECNICO_PASSWORD"), env("DEMO_OPERADOR_PASSWORD")};
+        var used = new java.util.HashSet<>(java.util.List.of(pgPassword, dbPassword));
+        for (String password : sitePasswords) {
+            if (password.length() < 15 || password.length() > 128 || !used.add(password))
+                throw new IllegalArgumentException("Use senhas distintas de 15 a 128 caracteres.");
+        }
         String base = "jdbc:postgresql://127.0.0.1:" + port + "/";
         boolean created = false;
         try (Connection pg = DriverManager.getConnection(base + "postgres", adminPg, pgPassword);
@@ -68,14 +74,21 @@ public final class PrepararBanco {
                         commands.execute(script);
                     }
                 }
-                String hash = new Argon2PasswordEncoder(16, 32, 1, 19456, 2).encode(webPassword);
+                var encoder = new Argon2PasswordEncoder(16, 32, 1, 19456, 2);
+                String[][] users = {{"Gestor", MAIL, "GESTOR"},
+                    {"Técnico de manutenção", "tecnico@agrosense.test", "TECNICO"},
+                    {"Operador", "operador@agrosense.test", "OPERADOR"}};
                 try (PreparedStatement q = demo.prepareStatement(
-                        "INSERT INTO public.usuario(nome,email,senha_hash,perfil) VALUES (?,?,?,'ADMIN')")) {
-                    q.setString(1, "Administrador de demonstracao");
-                    q.setString(2, MAIL);
-                    q.setString(3, hash);
-                    q.executeUpdate();
+                        "INSERT INTO public.usuario(nome,email,senha_hash,perfil) VALUES (?,?,?,?)")) {
+                    for (int i = 0; i < users.length; i++) {
+                        q.setString(1, users[i][0]);
+                        q.setString(2, users[i][1]);
+                        q.setString(3, encoder.encode(sitePasswords[i]));
+                        q.setString(4, users[i][2]);
+                        q.executeUpdate();
+                    }
                 }
+                commands.execute("INSERT INTO tecnico_setor(tecnico_id,setor_id) SELECT u.id,s.id FROM usuario u CROSS JOIN setor s WHERE u.perfil='TECNICO'");
                 commands.execute("GRANT USAGE ON SCHEMA public TO " + USER);
                 commands.execute("GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO " + USER);
                 commands.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO " + USER);

@@ -7,3 +7,8 @@ node_modules/
 *.dump
 *.log
 flows_cred.json
+work/integration-qa/
+/backend.zip
+/tests/evidence/
+/backend/.github/modernize/
+/RELATORIO-WORK.md

@@ -63,9 +63,9 @@ Para instalar os requisitos automaticamente em um Windows com winget, execute `s
 
 ### Primeiro uso
 
-1. **Configure o banco (uma vez).** Execute `scripts/Configurar-Banco.cmd`. Informe a senha do `postgres` e crie duas senhas diferentes, de 15 a 128 caracteres: uma para o usuário de banco `agrosense_demo_app` e outra para o usuário do site `admin@agrosense.test`. O configurador cria a base `agrosense_demo`, as tabelas, as permissões e 12 máquinas de demonstração. Ele interrompe a instalação se o banco ou o usuário já existir.
+1. **Configure o banco (uma vez).** Execute `scripts/Configurar-Banco.cmd`. Informe a senha do `postgres` e defina senhas distintas de 15 a 128 caracteres para o banco e as três contas do site. O configurador cria a base `agrosense_demo`, as tabelas, as permissões e 12 máquinas de demonstração. Ele interrompe a instalação se o banco ou o usuário já existir.
 2. **Inicie o sistema.** Abra `scripts/Iniciar-AgroSense.cmd` pelo Explorador de Arquivos. Na janela do backend, digite a senha de `agrosense_demo_app` e aguarde a mensagem `Started BackendApplication`. A outra janela é o frontend e mostra a porta do site. Mantenha as duas abertas durante o uso.
-3. **Acesse.** Abra <http://localhost:5500/login.html> e entre com `admin@agrosense.test` e a senha do site.
+3. **Acesse.** Abra <http://localhost:5500/login.html> e entre com `gestor@agrosense.test`, `tecnico@agrosense.test` ou `operador@agrosense.test` e a senha correspondente.
 
 Nos usos seguintes, repita apenas os passos 2 e 3. Para parar, pressione `Ctrl+C` nas duas janelas. O PostgreSQL roda como serviço do Windows e mantém os dados após reiniciar o computador.
 
@@ -122,6 +122,7 @@ Principais grupos de endpoints do backend. A maioria exige sessão autenticada. 
 | Alertas | `/api/alertas` | Consulta e reconhecimento |
 | Ordens de serviço | `/api/ordens-servico` | Abertura, status e histórico |
 | Usuários | `/api/admin/usuarios` | Administração de usuários |
+| Cadastro de usuários | `/api/gestao/usuarios` | Cadastro e listagem por Gestor ou Administrador |
 
 ## Modelo de previsão de falhas
 
@@ -157,6 +158,8 @@ O script `scripts/Atualizar-Banco-Existente.ps1` é destinado a instalações qu
 ## Classificação de máquinas
 
 Em **Cadastro → Máquinas**, o administrador ou o gestor pode criar categorias e atribuir uma categoria a uma máquina existente. A mudança preserva o número da máquina, o histórico de leituras e as ordens de serviço. Os quatro modelos 3D acompanham suas categorias; categorias novas funcionam mesmo sem modelo 3D próprio.
+
+Em **Cadastro → Usuários → Adicionar usuário**, o Gestor pode cadastrar Operadores de Máquina e Técnicos de Manutenção. O Administrador pode cadastrar qualquer perfil. Informe nome, e-mail e uma senha de 15 a 128 caracteres. Ao salvar, a conta fica ativa e já pode entrar no sistema.
 
 ## Hospedagem pública
 

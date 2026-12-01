@@ -1,660 +1,708 @@
 [
-  {
-    "id": "agro_tab",
-    "type": "tab",
-    "label": "AgroSense",
-    "disabled": true,
-    "info": "Simulador de leituras AI4I para o AgroSense"
-  },
-  {
-    "id": "agro_frota12_tab",
-    "type": "tab",
-    "label": "AgroSense - 12 maquinas",
-    "disabled": false,
-    "info": ""
-  },
-  {
-    "id": "agro_test_alertas",
-    "type": "tab",
-    "label": "Teste de episodios - manual",
-    "disabled": false,
-    "info": ""
-  },
-  {
-    "id": "43c8a46cec047cd0",
-    "type": "mqtt-broker",
-    "name": "",
-    "broker": "127.0.0.1",
-    "port": "1883",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": false,
-    "protocolVersion": 4,
-    "keepalive": 60,
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "birthQos": "0",
-    "birthRetain": "false",
-    "birthPayload": "",
-    "birthMsg": {},
-    "closeTopic": "",
-    "closeQos": "0",
-    "closeRetain": "false",
-    "closePayload": "",
-    "closeMsg": {},
-    "willTopic": "",
-    "willQos": "0",
-    "willRetain": "false",
-    "willPayload": "",
-    "willMsg": {},
-    "userProps": "",
-    "sessionExpiry": ""
-  },
-  {
-    "id": "agro_broker",
-    "type": "mqtt-broker",
-    "name": "Mosquitto local",
-    "broker": "127.0.0.1",
-    "port": "1883",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": false,
-    "protocolVersion": "4",
-    "keepalive": "60",
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "birthQos": "0",
-    "birthPayload": "",
-    "birthMsg": {},
-    "closeTopic": "",
-    "closeQos": "0",
-    "closePayload": "",
-    "closeMsg": {},
-    "willTopic": "",
-    "willQos": "0",
-    "willPayload": "",
-    "willMsg": {},
-    "userProps": "",
-    "sessionExpiry": ""
-  },
-  {
-    "id": "agro_frota12_broker",
-    "type": "mqtt-broker",
-    "name": "Mosquitto local AgroSense",
-    "broker": "127.0.0.1",
-    "port": "1883",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": false,
-    "protocolVersion": "4",
-    "keepalive": "60",
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "birthQos": "0",
-    "birthPayload": "",
-    "birthMsg": {},
-    "closeTopic": "",
-    "closeQos": "0",
-    "closePayload": "",
-    "closeMsg": {},
-    "willTopic": "",
-    "willQos": "0",
-    "willPayload": "",
-    "willMsg": {}
-  },
-  {
-    "id": "agro_ep_broker",
-    "type": "mqtt-broker",
-    "name": "Mosquitto local - episodios",
-    "broker": "127.0.0.1",
-    "port": "1883",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": false,
-    "protocolVersion": "4",
-    "keepalive": "60",
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "closeTopic": "",
-    "willTopic": ""
-  },
-  {
-    "id": "agro_inject",
-    "type": "inject",
-    "z": "agro_tab",
-    "name": "A cada 5 s",
-    "props": [
-      {
-        "p": "payload"
-      }
-    ],
-    "repeat": "5",
-    "crontab": "",
-    "once": true,
-    "onceDelay": 0.5,
-    "topic": "",
-    "payload": "",
-    "payloadType": "date",
-    "x": 160,
-    "y": 100,
-    "wires": [
-      [
-        "agro_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_func",
-    "type": "function",
-    "z": "agro_tab",
-    "name": "Simulador AI4I",
-    "func": "const r = (v) => Math.round(v * 100) / 100;\n\nmsg.payload = {\n    messageId: msg._msgid,\n    timestamp: new Date().toISOString(),\n    machineId: \"M1\",\n    type: \"M\",\n    airTemperature: r(298 + Math.random() * 4),\n    processTemperature: r(308 + Math.random() * 4),\n    rotationalSpeed: Math.round(1400 + Math.random() * 400),\n    torque: r(35 + Math.random() * 15),\n    toolWear: Math.round(Math.random() * 200)\n};\nreturn msg;",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 380,
-    "y": 100,
-    "wires": [
-      [
-        "agro_mqtt",
-        "28b63fd88d7c3ad6"
-      ]
-    ]
-  },
-  {
-    "id": "agro_mqtt",
-    "type": "mqtt out",
-    "z": "agro_tab",
-    "name": "",
-    "topic": "planta/maquina1/dados",
-    "qos": "0",
-    "retain": "false",
-    "respTopic": "",
-    "contentType": "",
-    "userProps": "",
-    "correl": "",
-    "expiry": "",
-    "broker": "agro_broker",
-    "x": 620,
-    "y": 100,
-    "wires": []
-  },
-  {
-    "id": "1a7439a141acbb2e",
-    "type": "inject",
-    "z": "agro_tab",
-    "name": "",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "",
-    "payload": "{   \"machineId\": \"TESTE-51\",   \"type\": \"L\",   \"airTemperature\": 298.9,   \"processTemperature\": 309.1,   \"rotationalSpeed\": 2861,   \"torque\": 4.6,   \"toolWear\": 143 }",
-    "payloadType": "json",
-    "x": 270,
-    "y": 200,
-    "wires": [
-      [
-        "agro_mqtt"
-      ]
-    ]
-  },
-  {
-    "id": "28b63fd88d7c3ad6",
-    "type": "debug",
-    "z": "agro_tab",
-    "name": "debug 1",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "false",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 500,
-    "y": 220,
-    "wires": []
-  },
-  {
-    "id": "agro_frota12_tick",
-    "type": "inject",
-    "z": "agro_frota12_tab",
-    "name": "A cada 5 segundos",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "5",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "tick",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 80,
-    "wires": [
-      [
-        "agro_frota12_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_frota12_start",
-    "type": "inject",
-    "z": "agro_frota12_tab",
-    "name": "INICIAR 12 maquinas",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "iniciar",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 140,
-    "wires": [
-      [
-        "agro_frota12_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_frota12_stop",
-    "type": "inject",
-    "z": "agro_frota12_tab",
-    "name": "PAUSAR 12 maquinas",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "pausar",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 200,
-    "wires": [
-      [
-        "agro_frota12_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_frota12_func",
-    "type": "function",
-    "z": "agro_frota12_tab",
-    "name": "Simulador gradual - 12 maquinas",
-    "func": "const ids = [\"TRATOR-01\",\"TRATOR-02\",\"TRATOR-03\",\"SEMEADORA-01\",\"SEMEADORA-02\",\"SEMEADORA-03\",\"PLANTADEIRA-01\",\"PLANTADEIRA-02\",\"PLANTADEIRA-03\",\"COLHEITA-01\",\"COLHEITA-02\",\"COLHEITA-03\"];\nif (msg.topic === 'iniciar') {\n    context.set('executando', true);\n    context.set('ultimoInstante', Date.now());\n    node.status({fill:'green',shape:'dot',text:'12 maquinas: a cada 5 s'});\n    return null;\n}\nif (msg.topic === 'pausar') {\n    context.set('executando', false);\n    node.status({fill:'grey',shape:'ring',text:'pausado'});\n    return null;\n}\nif (context.get('executando') !== true) return null;\nconst agora = Date.now();\nconst anterior = context.get('ultimoInstante') || agora;\nconst dt = Math.max(0, Math.min(10, (agora - anterior) / 1000));\ncontext.set('ultimoInstante', agora);\nlet estados = context.get('maquinas') || {};\nconst limitar = (v,a,b) => Math.max(a,Math.min(b,v));\nconst arred = v => Math.round(v*1000)/1000;\nconst variar = (v,alvo,taxa,ruido) => v + limitar((alvo-v)*0.12 + (Math.random()-0.5)*ruido, -taxa*dt, taxa*dt);\nconst sequencia = (context.get('sequencia') || 0) + 1;\ncontext.set('sequencia', sequencia);\nconst lote = msg._msgid || (agora.toString(36) + '-' + Math.random().toString(36).slice(2));\nconst mensagens = ids.map((id,i) => {\n    let e = estados[id];\n    if (!e) e = {ar:299+(i%3)*0.4,processo:310+(i%3)*0.4,carga:0.4+(i%3)*0.04,rpm:1550+(i%3)*20,torque:40,desgaste:20+i*7,tempo:0};\n    e.tempo += dt;\n    const cargaAlvo = 0.45 + 0.1*Math.sin(e.tempo/90+i);\n    e.carga = limitar(variar(e.carga,cargaAlvo,0.006,0.015),0.25,0.65);\n    e.ar = limitar(variar(e.ar,299.5+0.6*Math.sin(e.tempo/300+i/3),0.01,0.03),297,303);\n    e.processo = limitar(variar(e.processo,e.ar+10.5+e.carga,0.03,0.04),e.ar+9,e.ar+13);\n    e.rpm = limitar(variar(e.rpm,1650-200*e.carga,8,12),1400,1750);\n    e.torque = limitar(variar(e.torque,30+25*e.carga,0.4,0.5),30,50);\n    e.desgaste = Math.min(240,e.desgaste+dt/60);\n    estados[id] = e;\n    return {topic:'planta/maquina1/dados',payload:{messageId:lote+'-'+sequencia+'-'+id,machineId:id,timestamp:new Date(agora).toISOString(),type:'M',airTemperature:arred(e.ar),processTemperature:arred(e.processo),rotationalSpeed:arred(e.rpm),torque:arred(e.torque),toolWear:arred(e.desgaste)}};\n});\ncontext.set('maquinas',estados);\nreturn [mensagens];",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "context.set('executando', false); context.set('ultimoInstante', Date.now()); node.status({fill:'grey',shape:'ring',text:'pausado: clique INICIAR'});",
-    "finalize": "",
-    "libs": [],
-    "x": 500,
-    "y": 140,
-    "wires": [
-      [
-        "agro_frota12_mqtt",
-        "agro_frota12_debug"
-      ]
-    ]
-  },
-  {
-    "id": "agro_frota12_mqtt",
-    "type": "mqtt out",
-    "z": "agro_frota12_tab",
-    "name": "Enviar ao AgroSense",
-    "topic": "planta/maquina1/dados",
-    "qos": "0",
-    "retain": "false",
-    "respTopic": "",
-    "contentType": "",
-    "userProps": "",
-    "correl": "",
-    "expiry": "",
-    "broker": "agro_frota12_broker",
-    "x": 810,
-    "y": 100,
-    "wires": []
-  },
-  {
-    "id": "agro_frota12_debug",
-    "type": "debug",
-    "z": "agro_frota12_tab",
-    "name": "Leituras das 12 maquinas",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 820,
-    "y": 180,
-    "wires": []
-  },
-  {
-    "id": "agro_ep_falha",
-    "type": "inject",
-    "z": "agro_test_alertas",
-    "name": "GERAR FALHA - COLHEITA-01",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "falha",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 80,
-    "wires": [
-      [
-        "agro_test_alertas_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_ep_antiga",
-    "type": "inject",
-    "z": "agro_test_alertas",
-    "name": "Teste opcional - leitura normal antiga",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "antiga",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 150,
-    "wires": [
-      [
-        "agro_test_alertas_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_ep_normal",
-    "type": "inject",
-    "z": "agro_test_alertas",
-    "name": "ENCERRAR ALERTA - COLHEITA-01",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "normal",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 220,
-    "wires": [
-      [
-        "agro_test_alertas_func"
-      ]
-    ]
-  },
-  {
-    "id": "agro_test_alertas_func",
-    "type": "function",
-    "z": "agro_test_alertas",
-    "name": "Montar leitura COLHEITA-01",
-    "func": "const agora=Date.now();\nconst falha=msg.topic==='falha';\nconst antiga=msg.topic==='antiga';\nconst id=msg._msgid || Math.random().toString(36).slice(2);\nmsg.payload={messageId:'episodio-'+agora+'-'+id,machineId:'COLHEITA-01',timestamp:new Date(agora-(antiga?600000:0)).toISOString(),type:'L',airTemperature:falha?298.9:300,processTemperature:falha?309.1:310,rotationalSpeed:falha?2861:1500,torque:falha?4.6:40,toolWear:falha?143:50};\nmsg.topic='planta/maquina1/dados';\nreturn msg;",
-    "outputs": 1,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 500,
-    "y": 150,
-    "wires": [
-      [
-        "agro_ep_mqtt",
-        "agro_ep_debug"
-      ]
-    ]
-  },
-  {
-    "id": "agro_ep_mqtt",
-    "type": "mqtt out",
-    "z": "agro_test_alertas",
-    "name": "Enviar teste",
-    "topic": "planta/maquina1/dados",
-    "qos": "0",
-    "retain": "false",
-    "broker": "agro_ep_broker",
-    "x": 790,
-    "y": 100,
-    "wires": []
-  },
-  {
-    "id": "agro_ep_debug",
-    "type": "debug",
-    "z": "agro_test_alertas",
-    "name": "Mensagem do teste",
-    "active": false,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 800,
-    "y": 200,
-    "wires": []
-  },
-  {
-    "id": "cad01_manual_in",
-    "type": "inject",
-    "z": "agro_test_alertas",
-    "name": "Enviar 1 leitura TESTE-CAD-01",
-    "props": [
-      {
-        "p": "payload"
-      },
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "repeat": "",
-    "crontab": "",
-    "once": false,
-    "onceDelay": 0.1,
-    "topic": "normal",
-    "payload": "",
-    "payloadType": "date",
-    "x": 190,
-    "y": 320,
-    "wires": [
-      [
-        "cad01_manual_msg"
-      ]
-    ]
-  },
-  {
-    "id": "cad01_manual_msg",
-    "type": "function",
-    "z": "agro_test_alertas",
-    "name": "Montar leitura TESTE-CAD-01",
-    "func": "const agora = new Date();\nmsg.payload = { machineId: 'TESTE-CAD-01', messageId: 'cad01-' + agora.getTime() + '-' + msg._msgid, timestamp: agora.toISOString(), type: 'L', airTemperature: 300, processTemperature: 310, rotationalSpeed: 1500, torque: 40, toolWear: 50 };\nmsg.topic = 'planta/maquina1/dados';\nreturn msg;",
-    "outputs": 1,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 500,
-    "y": 250,
-    "wires": [
-      [
-        "agro_ep_mqtt"
-      ]
-    ]
-  },
-  {
-    "id": "agro_demo_frota9_tab",
-    "disabled": false,
-    "info": "Demonstração manual das três plantadeiras, três semeadoras e três tratores. Pause o simulador de 12 máquinas antes de disparar. Depois de mostrar os alertas, envie o lote normal e retome o simulador.",
-    "env": [],
-    "label": "Demonstração - Falhas da frota (9 máquinas)",
-    "type": "tab"
-  },
-  {
-    "wires": [],
-    "id": "agro_demo_frota9_instr",
-    "y": 65,
-    "info": "Durante a demonstração, as leituras automáticas podem encerrar os alertas. Use o botão de encerrar depois de mostrar as falhas.",
-    "type": "comment",
-    "name": "Pause o simulador de 12 máquinas antes de testar",
-    "z": "agro_demo_frota9_tab",
-    "x": 275
-  },
-  {
-    "crontab": "",
-    "y": 125,
-    "repeat": "",
-    "topic": "falha",
-    "props": [
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "id": "agro_demo_frota9_start",
-    "type": "inject",
-    "once": false,
-    "name": "GERAR FALHAS - 9 MÁQUINAS",
-    "z": "agro_demo_frota9_tab",
-    "wires": [
-      [
-        "agro_demo_frota9_func"
-      ]
-    ],
-    "onceDelay": 0.1,
-    "x": 235
-  },
-  {
-    "crontab": "",
-    "y": 190,
-    "repeat": "",
-    "topic": "normal",
-    "props": [
-      {
-        "p": "topic",
-        "vt": "str"
-      }
-    ],
-    "id": "agro_demo_frota9_end",
-    "type": "inject",
-    "once": false,
-    "name": "ENCERRAR ALERTAS - 9 MÁQUINAS",
-    "z": "agro_demo_frota9_tab",
-    "wires": [
-      [
-        "agro_demo_frota9_func"
-      ]
-    ],
-    "onceDelay": 0.1,
-    "x": 235
-  },
-  {
-    "wires": [
-      [
-        "agro_demo_frota9_mqtt"
-      ]
-    ],
-    "y": 160,
-    "initialize": "",
-    "noerr": 0,
-    "x": 560,
-    "id": "agro_demo_frota9_func",
-    "type": "function",
-    "outputs": 1,
-    "name": "Montar lote de 9 leituras",
-    "z": "agro_demo_frota9_tab",
-    "func": "const ids = [\r\n    \"TRATOR-01\", \"TRATOR-02\", \"TRATOR-03\",\r\n    \"SEMEADORA-01\", \"SEMEADORA-02\", \"SEMEADORA-03\",\r\n    \"PLANTADEIRA-01\", \"PLANTADEIRA-02\", \"PLANTADEIRA-03\"\r\n];\r\n\r\nif (msg.topic !== \"falha\" && msg.topic !== \"normal\") return null;\r\n\r\nconst failure = msg.topic === \"falha\";\r\nconst now = Date.now();\r\nconst batch = msg._msgid || Math.random().toString(36).slice(2);\r\nconst timestamp = new Date(now).toISOString();\r\nconst sample = failure\r\n    ? {airTemperature: 298.9, processTemperature: 309.1, rotationalSpeed: 2861, torque: 4.6, toolWear: 143}\r\n    : {airTemperature: 300, processTemperature: 310, rotationalSpeed: 1500, torque: 40, toolWear: 50};\r\nconst parts = {TRATOR: \"transmissao\", SEMEADORA: \"discos\", PLANTADEIRA: \"dosadores\"};\r\nconst readings = ids.map(machineId => {\r\n    const part = parts[machineId.split(\"-\")[0]];\r\n    const prefix = failure ? \"demo-falha-\" + part : \"demo-frota\";\r\n    return {\r\n        topic: \"planta/maquina1/dados\",\r\n        payload: {messageId: prefix + \"-\" + now + \"-\" + batch + \"-\" + machineId, machineId, timestamp, type: \"L\", ...sample}\r\n    };\r\n});\r\nnode.status({\r\n    fill: failure ? \"red\" : \"green\",\r\n    shape: \"dot\",\r\n    text: failure ? \"9 leituras de falha enviadas\" : \"9 leituras normais enviadas\"\r\n});\r\nreturn [readings];\r\n",
-    "finalize": "",
-    "libs": []
-  },
-  {
-    "z": "agro_demo_frota9_tab",
-    "id": "agro_demo_frota9_mqtt",
-    "topic": "planta/maquina1/dados",
-    "y": 160,
-    "wires": [],
-    "type": "mqtt out",
-    "qos": "1",
-    "x": 810,
-    "name": "Enviar ao AgroSense",
-    "retain": "false",
-    "broker": "agro_frota12_broker"
-  }
+    {
+        "id": "agro_tab",
+        "type": "tab",
+        "label": "AgroSense",
+        "disabled": true,
+        "info": "Simulador de leituras AI4I para o AgroSense"
+    },
+    {
+        "id": "agro_frota12_tab",
+        "type": "tab",
+        "label": "AgroSense - 12 maquinas",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "agro_test_alertas",
+        "type": "tab",
+        "label": "Teste de episodios - manual",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "43c8a46cec047cd0",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "agro_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto local",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "agro_frota12_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto local AgroSense",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {}
+    },
+    {
+        "id": "agro_ep_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto local - episodios",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "closeTopic": "",
+        "willTopic": ""
+    },
+    {
+        "id": "agro_inject",
+        "type": "inject",
+        "z": "agro_tab",
+        "name": "A cada 5 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.5,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 100,
+        "wires": [
+            [
+                "agro_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_func",
+        "type": "function",
+        "z": "agro_tab",
+        "name": "Simulador AI4I",
+        "func": "const r = (v) => Math.round(v * 100) / 100;\n\nmsg.payload = {\n    messageId: msg._msgid,\n    timestamp: new Date().toISOString(),\n    machineId: \"M1\",\n    type: \"M\",\n    airTemperature: r(298 + Math.random() * 4),\n    processTemperature: r(308 + Math.random() * 4),\n    rotationalSpeed: Math.round(1400 + Math.random() * 400),\n    torque: r(35 + Math.random() * 15),\n    toolWear: Math.round(Math.random() * 200)\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 100,
+        "wires": [
+            [
+                "agro_mqtt",
+                "28b63fd88d7c3ad6"
+            ]
+        ]
+    },
+    {
+        "id": "agro_mqtt",
+        "type": "mqtt out",
+        "z": "agro_tab",
+        "name": "",
+        "topic": "planta/maquina1/dados",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "agro_broker",
+        "x": 620,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "1a7439a141acbb2e",
+        "type": "inject",
+        "z": "agro_tab",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{   \"machineId\": \"TESTE-51\",   \"type\": \"L\",   \"airTemperature\": 298.9,   \"processTemperature\": 309.1,   \"rotationalSpeed\": 2861,   \"torque\": 4.6,   \"toolWear\": 143 }",
+        "payloadType": "json",
+        "x": 270,
+        "y": 200,
+        "wires": [
+            [
+                "agro_mqtt"
+            ]
+        ]
+    },
+    {
+        "id": "28b63fd88d7c3ad6",
+        "type": "debug",
+        "z": "agro_tab",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 500,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "agro_frota12_tick",
+        "type": "inject",
+        "z": "agro_frota12_tab",
+        "name": "A cada 5 segundos",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "tick",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 80,
+        "wires": [
+            [
+                "agro_frota12_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_frota12_start",
+        "type": "inject",
+        "z": "agro_frota12_tab",
+        "name": "INICIAR 12 maquinas",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "iniciar",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 140,
+        "wires": [
+            [
+                "agro_frota12_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_frota12_stop",
+        "type": "inject",
+        "z": "agro_frota12_tab",
+        "name": "PAUSAR 12 maquinas",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "pausar",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 200,
+        "wires": [
+            [
+                "agro_frota12_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_frota12_func",
+        "type": "function",
+        "z": "agro_frota12_tab",
+        "name": "Simulador gradual - 12 maquinas",
+        "func": "const ids = [\"TRATOR-01\",\"TRATOR-02\",\"TRATOR-03\",\"SEMEADORA-01\",\"SEMEADORA-02\",\"SEMEADORA-03\",\"PLANTADEIRA-01\",\"PLANTADEIRA-02\",\"PLANTADEIRA-03\",\"COLHEITA-01\",\"COLHEITA-02\",\"COLHEITA-03\"];\nif (msg.topic === 'iniciar') {\n    context.set('executando', true);\n    context.set('ultimoInstante', Date.now());\n    node.status({fill:'green',shape:'dot',text:'12 maquinas: a cada 5 s'});\n    return null;\n}\nif (msg.topic === 'pausar') {\n    context.set('executando', false);\n    node.status({fill:'grey',shape:'ring',text:'pausado'});\n    return null;\n}\nif (context.get('executando') !== true) return null;\nconst agora = Date.now();\nconst anterior = context.get('ultimoInstante') || agora;\nconst dt = Math.max(0, Math.min(10, (agora - anterior) / 1000));\ncontext.set('ultimoInstante', agora);\nlet estados = context.get('maquinas') || {};\nconst limitar = (v,a,b) => Math.max(a,Math.min(b,v));\nconst arred = v => Math.round(v*1000)/1000;\nconst variar = (v,alvo,taxa,ruido) => v + limitar((alvo-v)*0.12 + (Math.random()-0.5)*ruido, -taxa*dt, taxa*dt);\nconst sequencia = (context.get('sequencia') || 0) + 1;\ncontext.set('sequencia', sequencia);\nconst lote = msg._msgid || (agora.toString(36) + '-' + Math.random().toString(36).slice(2));\nconst mensagens = ids.map((id,i) => {\n    const fault = global.get('falha_' + id);\n    if (fault) return {topic:'planta/maquina1/dados', payload:{...fault, messageId:fault.messageId.startsWith('demo-falha-')\n        ? fault.messageId.split('-').slice(0,3).join('-')+'-'+agora+'-'+sequencia.toString(36)+'-'+id\n        : fault.messageId+'-'+lote+'-'+sequencia, timestamp:new Date(agora).toISOString()}};\n    let e = estados[id];\n    if (!e) e = {ar:299+(i%3)*0.4,processo:310+(i%3)*0.4,carga:0.4+(i%3)*0.04,rpm:1550+(i%3)*20,torque:40,desgaste:20+i*7,tempo:0};\n    e.tempo += dt;\n    const cargaAlvo = 0.45 + 0.1*Math.sin(e.tempo/90+i);\n    e.carga = limitar(variar(e.carga,cargaAlvo,0.006,0.015),0.25,0.65);\n    e.ar = limitar(variar(e.ar,299.5+0.6*Math.sin(e.tempo/300+i/3),0.01,0.03),297,303);\n    e.processo = limitar(variar(e.processo,e.ar+10.5+e.carga,0.03,0.04),e.ar+9,e.ar+13);\n    e.rpm = limitar(variar(e.rpm,1650-200*e.carga,8,12),1400,1750);\n    e.torque = limitar(variar(e.torque,30+25*e.carga,0.4,0.5),30,50);\n    e.desgaste = Math.min(240,e.desgaste+dt/60);\n    estados[id] = e;\n    return {topic:'planta/maquina1/dados',payload:{messageId:lote+'-'+sequencia+'-'+id,machineId:id,timestamp:new Date(agora).toISOString(),type:'M',airTemperature:arred(e.ar),processTemperature:arred(e.processo),rotationalSpeed:arred(e.rpm),torque:arred(e.torque),toolWear:arred(e.desgaste)}};\n});\ncontext.set('maquinas',estados);\nreturn [mensagens];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "context.set('executando', false); context.set('ultimoInstante', Date.now()); node.status({fill:'grey',shape:'ring',text:'pausado: clique INICIAR'});",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 140,
+        "wires": [
+            [
+                "agro_frota12_mqtt",
+                "agro_frota12_debug"
+            ]
+        ]
+    },
+    {
+        "id": "agro_frota12_mqtt",
+        "type": "mqtt out",
+        "z": "agro_frota12_tab",
+        "name": "Enviar ao AgroSense",
+        "topic": "planta/maquina1/dados",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "agro_frota12_broker",
+        "x": 810,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "agro_frota12_debug",
+        "type": "debug",
+        "z": "agro_frota12_tab",
+        "name": "Leituras das 12 maquinas",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 820,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "agro_ep_falha",
+        "type": "inject",
+        "z": "agro_test_alertas",
+        "name": "GERAR FALHA - COLHEITA-01",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "falha",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 80,
+        "wires": [
+            [
+                "agro_test_alertas_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_ep_antiga",
+        "type": "inject",
+        "z": "agro_test_alertas",
+        "name": "Teste opcional - leitura normal antiga",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "antiga",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 150,
+        "wires": [
+            [
+                "agro_test_alertas_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_ep_normal",
+        "type": "inject",
+        "z": "agro_test_alertas",
+        "name": "ENCERRAR ALERTA - COLHEITA-01",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "normal",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 220,
+        "wires": [
+            [
+                "agro_test_alertas_func"
+            ]
+        ]
+    },
+    {
+        "id": "agro_test_alertas_func",
+        "type": "function",
+        "z": "agro_test_alertas",
+        "name": "Montar leitura COLHEITA-01",
+        "func": "const agora=Date.now();\nconst falha=msg.topic==='falha';\nconst antiga=msg.topic==='antiga';\nconst id=msg._msgid || Math.random().toString(36).slice(2);\nmsg.payload={messageId:'episodio-'+agora+'-'+id,machineId:'COLHEITA-01',timestamp:new Date(agora-(antiga?600000:0)).toISOString(),type:'L',airTemperature:falha?298.9:300,processTemperature:falha?309.1:310,rotationalSpeed:falha?2861:1500,torque:falha?4.6:40,toolWear:falha?143:50};\nif (!antiga) global.set('falha_COLHEITA-01', falha ? msg.payload : null);\nmsg.topic='planta/maquina1/dados';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 150,
+        "wires": [
+            [
+                "agro_ep_mqtt",
+                "agro_ep_debug"
+            ]
+        ]
+    },
+    {
+        "id": "agro_ep_mqtt",
+        "type": "mqtt out",
+        "z": "agro_test_alertas",
+        "name": "Enviar teste",
+        "topic": "planta/maquina1/dados",
+        "qos": "0",
+        "retain": "false",
+        "broker": "agro_ep_broker",
+        "x": 790,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "agro_ep_debug",
+        "type": "debug",
+        "z": "agro_test_alertas",
+        "name": "Mensagem do teste",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 800,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "cad01_manual_in",
+        "type": "inject",
+        "z": "agro_test_alertas",
+        "name": "Enviar 1 leitura TESTE-CAD-01",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "normal",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 320,
+        "wires": [
+            [
+                "cad01_manual_msg"
+            ]
+        ]
+    },
+    {
+        "id": "cad01_manual_msg",
+        "type": "function",
+        "z": "agro_test_alertas",
+        "name": "Montar leitura TESTE-CAD-01",
+        "func": "const agora = new Date();\nmsg.payload = { machineId: 'TESTE-CAD-01', messageId: 'cad01-' + agora.getTime() + '-' + msg._msgid, timestamp: agora.toISOString(), type: 'L', airTemperature: 300, processTemperature: 310, rotationalSpeed: 1500, torque: 40, toolWear: 50 };\nmsg.topic = 'planta/maquina1/dados';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 250,
+        "wires": [
+            [
+                "agro_ep_mqtt"
+            ]
+        ]
+    },
+    {
+        "id": "agro_demo_frota9_tab",
+        "disabled": false,
+        "info": "Demonstração manual das três plantadeiras, três semeadoras e três tratores. Pause o simulador de 12 máquinas antes de disparar. Depois de mostrar os alertas, envie o lote normal e retome o simulador.",
+        "env": [],
+        "label": "Demonstração - Falhas da frota (9 máquinas)",
+        "type": "tab"
+    },
+    {
+        "wires": [],
+        "id": "agro_demo_frota9_instr",
+        "y": 65,
+        "info": "A falha se repete enquanto o simulador está ligado, até o comando de encerramento.",
+        "type": "comment",
+        "name": "Use Encerrar alertas para voltar às leituras normais",
+        "z": "agro_demo_frota9_tab",
+        "x": 275
+    },
+    {
+        "crontab": "",
+        "y": 125,
+        "repeat": "",
+        "topic": "falha",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "id": "agro_demo_frota9_start",
+        "type": "inject",
+        "once": false,
+        "name": "GERAR FALHAS - 9 MÁQUINAS",
+        "z": "agro_demo_frota9_tab",
+        "wires": [
+            [
+                "agro_demo_frota9_func"
+            ]
+        ],
+        "onceDelay": 0.1,
+        "x": 235
+    },
+    {
+        "crontab": "",
+        "y": 190,
+        "repeat": "",
+        "topic": "normal",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "id": "agro_demo_frota9_end",
+        "type": "inject",
+        "once": false,
+        "name": "ENCERRAR ALERTAS - 9 MÁQUINAS",
+        "z": "agro_demo_frota9_tab",
+        "wires": [
+            [
+                "agro_demo_frota9_func"
+            ]
+        ],
+        "onceDelay": 0.1,
+        "x": 235
+    },
+    {
+        "wires": [
+            [
+                "agro_demo_frota9_mqtt"
+            ]
+        ],
+        "y": 160,
+        "initialize": "",
+        "noerr": 0,
+        "x": 560,
+        "id": "agro_demo_frota9_func",
+        "type": "function",
+        "outputs": 1,
+        "name": "Montar lote de 9 leituras",
+        "z": "agro_demo_frota9_tab",
+        "func": "const ids = [\r\n    \"TRATOR-01\", \"TRATOR-02\", \"TRATOR-03\",\r\n    \"SEMEADORA-01\", \"SEMEADORA-02\", \"SEMEADORA-03\",\r\n    \"PLANTADEIRA-01\", \"PLANTADEIRA-02\", \"PLANTADEIRA-03\"\r\n];\r\n\r\nif (![\"falha\",\"normal\",\"falha-frota\",\"normal-frota\"].includes(msg.topic)) return null;\nif (msg.topic.endsWith(\"-frota\")) ids.push(\"COLHEITA-01\",\"COLHEITA-02\",\"COLHEITA-03\");\r\n\r\nconst failure = msg.topic.startsWith(\"falha\");\r\nconst now = Date.now();\r\nconst batch = msg._msgid || Math.random().toString(36).slice(2);\r\nconst timestamp = new Date(now).toISOString();\r\nconst sample = failure\r\n    ? {airTemperature: 298.9, processTemperature: 309.1, rotationalSpeed: 2861, torque: 4.6, toolWear: 143}\r\n    : {airTemperature: 300, processTemperature: 310, rotationalSpeed: 1500, torque: 40, toolWear: 50};\r\nconst parts = {TRATOR: \"transmissao\", COLHEITA: \"transmissao\", SEMEADORA: \"discos\", PLANTADEIRA: \"dosadores\"};\r\nconst readings = ids.map(machineId => {\r\n    const part = parts[machineId.split(\"-\")[0]];\r\n    const prefix = failure ? \"demo-falha-\" + part : \"demo-frota\";\r\n    return {\r\n        topic: \"planta/maquina1/dados\",\r\n        payload: {messageId: prefix + \"-\" + now + \"-\" + batch + \"-\" + machineId, machineId, timestamp, type: \"L\", ...sample}\r\n    };\r\n});\r\nfor (const {payload} of readings) global.set('falha_' + payload.machineId, failure ? payload : null);\nnode.status({\r\n    fill: failure ? \"red\" : \"green\",\r\n    shape: \"dot\",\r\n    text: failure ? ids.length + \" leituras de falha enviadas\" : ids.length + \" leituras normais enviadas\"\r\n});\r\nreturn [readings];\r\n",
+        "finalize": "",
+        "libs": []
+    },
+    {
+        "z": "agro_demo_frota9_tab",
+        "id": "agro_demo_frota9_mqtt",
+        "topic": "planta/maquina1/dados",
+        "y": 160,
+        "wires": [],
+        "type": "mqtt out",
+        "qos": "1",
+        "x": 810,
+        "name": "Enviar ao AgroSense",
+        "retain": "false",
+        "broker": "agro_frota12_broker"
+    },
+    {
+        "crontab": "",
+        "y": 245,
+        "repeat": "",
+        "topic": "falha-frota",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "id": "agro_demo_frota12_start",
+        "type": "inject",
+        "once": false,
+        "name": "GERAR FALHAS - 12 MÁQUINAS",
+        "z": "agro_demo_frota9_tab",
+        "wires": [
+            [
+                "agro_demo_frota9_func"
+            ]
+        ],
+        "onceDelay": 0.1,
+        "x": 235
+    },
+    {
+        "crontab": "",
+        "y": 285,
+        "repeat": "",
+        "topic": "normal-frota",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "id": "agro_demo_frota12_end",
+        "type": "inject",
+        "once": false,
+        "name": "ENCERRAR ALERTAS - 12 MÁQUINAS",
+        "z": "agro_demo_frota9_tab",
+        "wires": [
+            [
+                "agro_demo_frota9_func"
+            ]
+        ],
+        "onceDelay": 0.1,
+        "x": 235
+    }
 ]

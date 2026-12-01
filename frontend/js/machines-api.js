@@ -57,15 +57,25 @@
     return validTime(value) ? new Date(value).toLocaleString('pt-BR') : 'Não informado';
   }
 
+  const sensors = [
+    { key:'ar_c', label:'Temperatura do ar', field:'airTemperature', unit:'°C' },
+    { key:'processo_c', label:'Temperatura do processo', field:'processTemperature', unit:'°C' },
+    { key:'rpm', label:'Rotação', field:'rotationalSpeed', unit:'rpm', digits:0 },
+    { key:'torque', label:'Torque', field:'torque', unit:'N·m' },
+    { key:'desgaste', label:'Desgaste da ferramenta', field:'toolWear', unit:'min', digits:0 }
+  ];
+  function sensorValue(sensor, reading) {
+    const value = reading?.[sensor.field];
+    if (!Number.isFinite(value)) return null;
+    return sensor.unit === '°C' ? value - 273.15 : value;
+  }
   function readingRows(reading) {
-    const format = (value, digits = 1) => Number.isFinite(value) ? value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : 'Não disponível';
-    return [
-      { key:'ar_c', label: 'Temperatura do ar', value: format(Number.isFinite(reading.airTemperature) ? reading.airTemperature - 273.15 : null), unit: '°C' },
-      { key:'processo_c', label: 'Temperatura do processo', value: format(Number.isFinite(reading.processTemperature) ? reading.processTemperature - 273.15 : null), unit: '°C' },
-      { key:'rpm', label: 'Rotação', value: format(reading.rotationalSpeed, 0), unit: 'rpm' },
-      { key:'torque', label: 'Torque', value: format(reading.torque), unit: 'N·m' },
-      { key:'desgaste', label: 'Desgaste da ferramenta', value: format(reading.toolWear, 0), unit: 'min' }
-    ];
+    return sensors.map(sensor => {
+      const value = sensorValue(sensor, reading);
+      const digits = sensor.digits ?? 1;
+      return { ...sensor, value: value == null ? 'Não disponível' : value.toLocaleString('pt-BR',
+        { minimumFractionDigits: digits, maximumFractionDigits: digits }) };
+    });
   }
 
   function analysis(reading) {
@@ -79,7 +89,7 @@
   }
 
   window.AgroMachinesApi = Object.freeze({
-    statuses, filterMachines, date, readingRows, analysis,
+    statuses, filterMachines, date, sensors, sensorValue, readingRows, analysis,
     async snapshot() {
       const [machines, sectors] = await Promise.all([allPages('/api/maquinas', validateMachine), allPages('/api/setores', validateSector)]);
       return { machines, sectors };

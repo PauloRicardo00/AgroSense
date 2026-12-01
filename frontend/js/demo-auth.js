@@ -92,7 +92,8 @@
         const user = await request('/api/auth/me');
         if (!Number.isSafeInteger(user?.id) || typeof user.nome !== 'string' || typeof user.email !== 'string') throw error('RESPOSTA_INVALIDA');
         if (!profiles[user.perfil]) throw error('PERFIL_INVALIDO');
-        current = Object.freeze({ id: user.id, nome: user.nome, email: user.email, perfil: profiles[user.perfil] });
+        const perfisAtribuiveis = Array.isArray(user.perfisAtribuiveis) ? user.perfisAtribuiveis.filter(p => Object.hasOwn(profiles, p)) : [];
+        current = Object.freeze({ id: user.id, nome: user.nome, email: user.email, perfil: profiles[user.perfil], perfisAtribuiveis });
         return current;
       } catch (err) {
         current = null;
@@ -121,7 +122,7 @@
       }
     },
     async post(path, data) {
-      if (!['/api/categorias', '/api/maquinas', '/api/setores', '/api/ordens-servico'].includes(path) && !/^\/api\/alertas\/[1-9][0-9]*\/reconhecimento$/.test(path)) throw error('RESPOSTA_INVALIDA');
+      if (!['/api/categorias', '/api/maquinas', '/api/setores', '/api/ordens-servico', '/api/gestao/usuarios'].includes(path) && !/^\/api\/alertas\/[1-9][0-9]*\/reconhecimento$/.test(path)) throw error('RESPOSTA_INVALIDA');
       try { return await mutate(path, JSON.stringify(data), 'application/json'); }
       catch (err) {
         if (err.status === 401) {

@@ -1,0 +1,40 @@
+/* Refinamento sobre os tokens existentes: Vue + CSS, sem trocar ícones. */
+html { scroll-padding-top: 24px; scrollbar-color: var(--muted) var(--canvas); }
+html:not([data-theme="dark"]) { --muted:#586a60; }
+.app-shell .reading-name { color:var(--muted); }
+.app-shell .kpi-row > * { min-width:0; }
+.app-shell .kpi-split { flex-wrap:wrap; gap:12px; }
+.app-shell .kpi-split > div { flex:1 1 90px; min-width:0; padding-inline:0; overflow-wrap:anywhere; }
+.app-shell .viewer-hint { color:var(--ink-2); }
+.app-shell :is(.field small,.cad-main small,.reading-range,.notice-item-content small) { font-size:12px; }
+@media screen { .app-shell :is(.report-stat,.report-count,.report-legend) { font-size:12px; } }
+::selection { background: var(--forest); color: var(--surface); }
+input, textarea { caret-color: var(--forest); }
+.app-shell :is(button,a,input,textarea,select,summary):focus-visible {
+  outline: 2px solid var(--forest); outline-offset: 3px;
+}
+.app-shell :is(button,a,summary) { touch-action: manipulation; }
+.app-shell :is(.btn,.nav-item,.link-btn) {
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.app-shell .btn:active:not(:disabled) { translate: 0 1px; }
+.app-shell button:disabled { cursor: not-allowed; }
+.os-queue-card { transition: background-color 160ms ease; }
+.os-queue-card:hover { background: var(--neutral); }
+@media(max-width:600px) {
+  .app-shell .topbar { flex-wrap:wrap; align-items:flex-start; gap:16px; }
+  .app-shell .top-actions { min-width:0; max-width:100%; flex-wrap:wrap; }
+  .app-shell :is(.tele-chart,.sector-chart) { min-width:0; max-width:100%; overflow:hidden; }
+  .app-shell :is(.btn,.nav-item,.ag-select-trigger,summary) { min-height:44px; }
+  .ot-toolbar .btn { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  .app-shell :is(.btn,.nav-item,.link-btn,.os-queue-card) { transition:none; }
+  .app-shell .btn:active:not(:disabled) { translate:none; }
+}
+
+.fleet-regions { color:var(--muted);font-size:.88rem; }
+.app-shell .kpi-fleet .kpi-split { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 1.25rem; }
+.app-shell .kpi-fleet .kpi-split > div { flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:.35rem; }
+.viewer-card button.spot-label { border-radius:6px;padding:3px 7px;font-size:12px;line-height:1.25; }

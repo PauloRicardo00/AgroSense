@@ -96,7 +96,7 @@ const AgroOperacao = (() => {
         modelo:m.modelo || meta.modelo || 'Não informado', temp:history.temp.at(-1), rpm:history.rpm.at(-1),
         pressao:history.pressao.at(-1), history, times:rows.map(x => Date.parse(x.recebidaEm)), summary, reading:r,
         ranges:m.faixas || [], rangeState:m.situacaoFaixas, rangeLabel:rangeLabels[m.situacaoFaixas], rangeDetails:describeRanges(m.faixas),
-        reception:AgroMachinesApi.statuses[m.statusAtualizacao].label,
+        reception:AgroMachinesApi.statuses[m.statusAtualizacao].label, receptionStatus:m.statusAtualizacao,
         condition:machineCondition(m, r),
         evaluation:assessment(alerts.find(a => a.maquinaId === m.id && a.status !== 'ENCERRADO')) };
     });
@@ -116,12 +116,16 @@ const AgroOperacao = (() => {
   function orderRow(o) {
       const abertura = o.dadosAbertura;
       const parecer = o.parecer || {};
+      const reason = (o.titulo && !/^Manutenção - /i.test(o.titulo) ? o.titulo : o.descricao || o.titulo || 'Solicitação de manutenção')
+        .trim().replace(/\s+/g,' ');
+      const heading = reason.length > 84 ? reason.slice(0,81).replace(/\s+\S*$/,'') + '…' : reason;
       return { id:o.numero, apiId:o.id, machineId:o.maquinaId, machineName:o.maquinaNome, sector:o.setorNome,
+        heading,
         status:AgroOrdersApi.states[o.status], version:o.atualizadaEm, description:o.descricao || o.titulo,
         createdAt:o.criadaEm, createdBy:o.criadorNome || 'Usuário ' + o.criadoPor,
         system:abertura.sistema, impact:abertura.impacto,
         symptoms:abertura.sintomas, priority:o.prioridadePor ? o.prioridade : '', historicalPriority:o.prioridadePor ? null : AgroOrdersApi.priorities[o.prioridade],
-        warning:o.agravamento, openingRanges:describeRanges(abertura.faixas), openingReading:AgroOrdersApi.opening(o),
+        warning:o.agravamento, openingRanges:abertura.faixas, openingReading:AgroOrdersApi.opening(o),
         cause:parecer.causa, repairs:parecer.reparos, parts:parecer.pecas,
         condition:abertura.classificacao || 'Classificação não registrada na abertura',
         issues:abertura.irregularidades || (o.alertaId ? 'Alerta #' + o.alertaId : ''),

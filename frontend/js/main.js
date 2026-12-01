@@ -232,7 +232,7 @@ const app = createApp({
         return c.total + ' máquinas em ' + this.sectors.length + ' setores, ' + this.alertCount + ' com alerta';
       }
       if (this.activeMenu === 'Máquinas') return c.total + ' máquinas, ' + this.alertCount + ' com alerta';
-      if (this.activeMenu === 'Cadastro') return 'Adicione máquinas e setores';
+      if (this.activeMenu === 'Cadastro') return 'Adicione máquinas, setores e usuários';
       if (this.activeMenu === 'Configurações') return 'Gerencie sua conta e personalize sua experiência.';
       if (this.activeMenu === 'Ordens de serviço') return '';
       return 'Consulte e imprima as leituras registradas';
@@ -255,7 +255,7 @@ const app = createApp({
           icon: svg('<path d="M18 5.5 32 29.5H4z"/><path d="M18 14.5v8M18 26v.5"/>') },
         { key: 'relatorios', menu: 'Relatórios', label: 'Relatórios', text: 'Histórico e análises',
           icon: svg('<path d="M5.5 30V21h5v9M15.5 30V6h5v24M25.5 30V14h5v16"/>') },
-        { key: 'cadastro', menu: 'Cadastro', label: 'Cadastro', text: 'Máquinas e setores',
+        { key: 'cadastro', menu: 'Cadastro', label: 'Cadastro', text: 'Máquinas, setores e usuários',
           icon: svg('<rect x="6" y="5" width="24" height="26" rx="3"/><path d="M18 12v12M12 18h12"/>') },
         { key: 'telemetria', menu: 'Dashboard', target: '.telemetry-panel', label: 'Telemetria', text: 'Dados dos sensores',
           icon: svg('<path d="M3 20h7l4-11 8 19 4-8h7"/>') }
@@ -288,8 +288,8 @@ const app = createApp({
     fleetSplit() {
       const n = c => this.dashboardMachines.filter(m => m.category === c).length;
       return [
-        ...this.allCategories.map(c => ({label:c.label,value:n(c.key)})),
-        { label: 'Setores', value: this.sectorRows.length }
+        ...this.allCategories.map(c => ({label:c.label,value:n(c.key)})).filter(item => item.value > 0),
+
       ];
     },
     okShare() { return this.counts.total ? Math.round((this.counts.ok / this.counts.total) * 100) : 0; },
@@ -683,22 +683,52 @@ const app = createApp({
     },
 
     confirmDiscardSettings() {
-      if (this.activeMenu !== 'Configurações' || !this.settingsDirty) return true;
-      if (!window.confirm('Descartar alterações de configurações que ainda não foram salvas?')) return false;
-      this.settingsDraft = { ...this.preferences };
-      return true;
+      if (this.orderBusy || this.savingCadastro || this.$refs.userCadastro?.salvando) {
+        this.showToast('Aguarde a confirmação do envio antes de sair desta tela.', 'error');
+        return false;
+      }
+      if (this.activeMenu === 'Configurações' && this.settingsDirty) {
+        if (!window.confirm('Descartar alterações de configurações que ainda não foram salvas?')) return false;
+        this.settingsDraft = { ...this.preferences };
+      }
+      return AgroDraftGuard.confirm();
     },
     warnUnsaved(event) {
-      if (this.activeMenu !== 'Configurações' || !this.settingsDirty) return;
+      if (!AgroDraftGuard.dirty() && !(this.activeMenu === 'Configurações' && this.settingsDirty) && !this.orderBusy) return;
       event.preventDefault();
       event.returnValue = '';
     },
-    goMenu(label) {
+    goMenu(label, internal = false) {
       if (!this.menu.some(item => item.label === label)) return false;
-      if (label !== this.activeMenu && !this.confirmDiscardSettings()) return false;
+      if ((label !== this.activeMenu || !internal) && !this.confirmDiscardSettings()) return false;
+      if (!internal && this.activeMenu === 'Ordens de serviço' && this.orderView === 'request') this.clearOrderDraft();
+      if (!internal && label === 'Ordens de serviço') {
+        this.detailRequest = null;
+        this.detailId = null;
+        this.orderDetail = null;
+        this.orderView = 'queue';
+        this.queueScroll = 0;
+        this.queueOrigin = null;
+      }
       if (label === 'Máquinas') this.backToList();
       this.activeMenu = label;
+      if (!internal) this.focusViewTop(() => label === 'Ordens de serviço' ? this.$refs.queueHeading : null);
       return true;
+    },
+    focusViewTop(target = () => null) {
+      this.$nextTick(() => {
+        const heading = target() || document.querySelector('.main-panel h1');
+        heading?.setAttribute('tabindex', '-1');
+        heading?.focus({preventScroll:true});
+        window.scrollTo({top:0, left:0, behavior:'instant'});
+      });
+    },
+    changeCadastro(tab) {
+      if (tab === this.cadTab || !this.confirmDiscardSettings()) return;
+      this.cadTab = tab;
+    },
+    clearOrderDraft() {
+      this.orderMachine = this.orderDescription = this.orderSymptoms = this.orderSystem = this.orderImpact = '';
     },
     restoreMenu(event) {
       if (!this.goMenu(event.state?.agroMenu || 'Início')) {
@@ -706,7 +736,7 @@ const app = createApp({
       }
     },
     goFromHome(label, target) {
-      this.goMenu(label);
+      if (!this.goMenu(label)) return;
       this.$nextTick(() => {
         const section = target ? document.querySelector('.main-panel ' + target) : null;
         const focusEl = section ? section.querySelector('h2') : document.querySelector('.main-panel h1');
@@ -729,7 +759,7 @@ const app = createApp({
     },
     pickSector(name) { this.selectedSector = this.selectedSector === name ? '' : name; },
     openMachineById(id) {
-      this.activeMenu = 'Máquinas';
+      if (!this.goMenu('Máquinas')) return;
       this.showMachine(id);
     },
 
@@ -859,6 +889,7 @@ const app = createApp({
 
           const demoParts = {
             trator: ['transmissao', 'Transmissão'],
+            colheitadeira: ['transmissao', 'Transmissão'],
             semeadora: ['discos', 'Discos de semeadura'],
             plantadeira: ['dosadores', 'Dosadores']
           };
@@ -896,10 +927,12 @@ const app = createApp({
       this.historyPeriod = 'all';
       this.historyStatus = 'all';
       this.$nextTick(() => this.mountViewer());
+      this.focusViewTop();
     },
-    backToList() {
+    backToList(fromDetail = false) {
       this.destroyViewer();
       this.openId = null;
+      if (fromDetail) this.focusViewTop();
     },
     mountViewer() {
       this.destroyViewer();
@@ -928,7 +961,7 @@ const app = createApp({
     resetView() { if (viewer) viewer.resetView(); },
     focusIssue(issue) { this.autoRotate = false; if (viewer) { viewer.setAutoRotate(false); viewer.focus(issue.anchor); } },
 
-    async addMachine() {
+    async addMachine(formElement) {
       if (this.savingCadastro) return;
       this.formOk = '';
       const result = AgroData.buildConfig(this.form, [...this.remoteMachines, ...this.machines], this.remoteSectors.filter(s => s.ativo));
@@ -953,11 +986,13 @@ const app = createApp({
       this.lastAdded = m.id;
       this.formOk = 'Máquina ' + m.id + ' adicionada ao ' + m.setor + '.';
       this.form = emptyForm(this.form.category, this.form.setor);
+      this.$nextTick(() => AgroDraftGuard.clear(formElement));
     },
-    async adicionarCategoria() {
+    async adicionarCategoria(formElement) {
       try {
         await AgroSenseAuth.post('/api/categorias',{nome:this.novaCategoria.trim()});
         this.novaCategoria = '';
+        this.$nextTick(() => AgroDraftGuard.clear(formElement));
         await this.tick();
       } catch (err) { this.showToast(err.message,'error'); }
     },
@@ -970,7 +1005,7 @@ const app = createApp({
     },
     removeMachine(id) { if (this.remoteMachines.some(m => m.id === id)) { this.showToast('A API permite inativação da máquina. A exclusão está indisponível.', 'info'); return; } this.requestConfirm('machine', id); },
 
-    async addSector() {
+    async addSector(formElement) {
       if (this.savingCadastro) return;
       this.sectorOk = '';
       const nome = this.sectorForm.nome.trim();
@@ -994,6 +1029,7 @@ const app = createApp({
       if (!this.form.setor) this.form.setor = nome;
       this.sectorOk = 'Setor ' + nome + ' adicionado.';
       this.sectorForm = { nome: '', descricao: '', hectares: '' };
+      this.$nextTick(() => AgroDraftGuard.clear(formElement));
     },
     removeSector(nome) {
       if (this.remoteSectors.some(s => s.nome === nome)) { this.showToast('A API permite inativação do setor. A exclusão está indisponível.', 'info'); return; }
@@ -1041,7 +1077,8 @@ const app = createApp({
       const row = this.orders.find(o => o.id === id);
       if (row) this.openOrderDetail(row.apiId);
     },
-    enterOrderView(view) {
+    enterOrderView(view, completed = false) {
+      if (completed !== true && this.activeMenu === 'Ordens de serviço' && !this.confirmDiscardSettings()) return false;
       if (this.activeMenu === 'Ordens de serviço' && this.orderView === 'queue') {
         this.queueScroll = window.scrollY;
         this.queueOrigin = document.activeElement?.id || null;
@@ -1049,23 +1086,17 @@ const app = createApp({
         this.queueScroll = 0;
         this.queueOrigin = null;
       }
-      if (!this.goMenu('Ordens de serviço')) return false;
+      if (!this.goMenu('Ordens de serviço', true)) return false;
       this.orderView = view;
       return true;
     },
-    focusOrderDetail() {
-      this.$nextTick(() => {
-        window.scrollTo(0,0);
-        this.$refs.orderDetailHeading?.focus({preventScroll:true});
-      });
-    },
     async openOrderDetail(id, confirmed) {
-      if (!this.enterOrderView('detail')) return;
+      if (!this.enterOrderView('detail', !!confirmed)) return;
       this.detailId = id;
       this.detailRequest = null;
       this.detailError = '';
       this.orderDetail = confirmed ? AgroOperacao.orderRow(confirmed) : null;
-      this.focusOrderDetail();
+      this.focusViewTop(() => this.$refs.orderDetailHeading);
       if (confirmed) return;
       const request = Symbol();
       this.detailRequest = request;
@@ -1078,7 +1109,9 @@ const app = createApp({
           this.detailError = err.message;
       }
     },
-    backToOrderQueue() {
+    backToOrderQueue(completed = false) {
+      if (completed !== true && !this.confirmDiscardSettings()) return;
+      if (this.orderView === 'request') this.clearOrderDraft();
       this.detailRequest = null;
       this.orderView = 'queue';
       this.detailId = null;
@@ -1091,10 +1124,7 @@ const app = createApp({
     prepareOrder(id = '') {
       if (this.currentUser.perfil === 'gestor' || !this.enterOrderView('request')) return;
       if (id) this.orderMachine = id;
-      this.$nextTick(() => {
-        this.$refs.orderForm?.scrollIntoView({block:'start'});
-        this.$refs.orderForm?.querySelector('select')?.focus({preventScroll:true});
-      });
+      this.focusViewTop(() => this.$refs.orderForm?.querySelector('select'));
     },
     async createOrder() {
       if (this.orderBusy) return;
@@ -1104,12 +1134,14 @@ const app = createApp({
           sistema:this.orderSystem, impacto:this.orderImpact, descricao:this.orderDescription, sintomas:this.orderSymptoms });
         this.orderSymptoms = this.orderDescription = this.orderSystem = this.orderImpact = this.orderMachine = '';
         this.showToast(order.numero + ' enviada ao gestor.');
-        this.backToOrderQueue();
+        AgroDraftGuard.clear(this.$refs.orderForm);
+        this.backToOrderQueue(true);
         await this.loadOrders();
       } catch (err) { this.showToast(err.message,'error'); } finally { this.orderBusy=false; }
     },
     async updateOrder(order, action, form) {
       if (this.orderBusy) return;
+      if (!AgroDraftGuard.confirm(form)) return;
       const initial = order.status === 'Aguardando autorização';
       const actions = { start:'assumir', submit:'enviar', approve:initial ? 'autorizar' : 'concluir',
         priority:'priorizar', escalate:'reavaliar', return:initial ? 'recusar' : 'devolver' };
@@ -1138,7 +1170,7 @@ const app = createApp({
             if (action === 'priority' && body.prioridade === order.priority) { this.showToast('Escolha uma prioridade diferente.', 'error'); return; }
           }
           if (['return','priority','escalate'].includes(action) && !body.motivo) {
-            this.showToast('Descreva o motivo para registrar esta ação.', 'error');
+            this.showToast(initial && action === 'return' ? 'Informe o motivo da recusa.' : 'Descreva o motivo para registrar esta ação.', 'error');
             form.elements.note.focus();
             return;
           }
@@ -1151,6 +1183,7 @@ const app = createApp({
       }
       try {
         const updated = await AgroSenseAuth.patch('/api/ordens-servico/' + order.apiId + '/status', body);
+        AgroDraftGuard.clear(form);
         this.showToast(updated.numero + ' · ' + AgroOrdersApi.states[updated.status]);
         if (action === 'start' && updated.id === order.apiId &&
             updated.tecnicoId === this.currentUser.id && updated.status === 'EM_ANDAMENTO') {
@@ -1165,7 +1198,7 @@ const app = createApp({
           this.claimError = unavailable
             ? 'A OS saiu da fila disponível. Outro técnico pode ter assumido o atendimento.'
             : 'Não foi possível assumir a OS. ' + err.message;
-          if (this.orderView === 'detail') this.backToOrderQueue();
+          if (this.orderView === 'detail') this.backToOrderQueue(true);
           if (unavailable || err.status === 409) await this.loadOrders();
         } else {
           this.showToast(err.message,'error');
@@ -1224,6 +1257,8 @@ TelemetryChart.mixins = [AgroChartTheme];
 app.component('sector-chart', SectorChart);
 app.component('telemetry-chart', TelemetryChart);
 app.component('agro-select', AgroSelect);
+app.component('cadastro-usuarios', CadastroUsuarios);
+app.component('order-telemetry', OrderTelemetry);
 app.mount('#app');
 document.getElementById('app-startup').hidden = true;
 
